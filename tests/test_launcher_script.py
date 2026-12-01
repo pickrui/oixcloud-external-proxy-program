@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import os
 import plistlib
 import sys
@@ -50,7 +51,7 @@ class LauncherScriptTest(unittest.TestCase):
             text,
         )
         self.assertIn('is_valid_release_tag "$latest_tag"', text)
-        self.assertIn('is_trusted_download_url "$download_url"', text)
+        self.assertIn('is_trusted_download_url "$download_url" "$latest_tag"', text)
         self.assertIn("/^v[0-9]+(?:\\.[0-9]+){1,2}$/", text)
         self.assertIn("/^sha256:[0-9a-f]{64}$/i", text)
 
@@ -323,7 +324,47 @@ elif command == "print":
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertNotIn("installed", result.stdout)
 
-    def run_release_fixture(self, manifest=None, release_url=None, download_fails=False):
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_api_answer_that_is_not_json_falls_back_without_showing_the_parser_error(self):
+        # A 200 with nothing in it is what one network made of the API's answer.
+        for body in ("", '{"tag_name":"v0.0.4', "<html>登录</html>", "[]", "null"):
+            with self.subTest(body=body):
+                result, urls = self.run_release_fixture(api_body=body)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("/releases/download/v0.0.31/oixcloud-external-proxy-program-arm64 sha256:" + "a" * 64 + " v0.0.31", result.stdout)
+                self.assertEqual(urls[-1], "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.31/SHA256SUMS")
+                self.assertNotIn("无法解析", result.stdout)
+                self.assertNotIn("execution error", result.stdout + result.stderr)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_api_metadata_that_parses_needs_no_release_page(self):
+        asset = "oixcloud-external-proxy-program-arm64"
+        url = f"https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.40/{asset}"
+        body = json.dumps({"tag_name": "v0.0.40", "assets": [
+            {"name": asset, "browser_download_url": url, "digest": "sha256:" + "b" * 64}]})
+        result, urls = self.run_release_fixture(api_body=body)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"download:{url} sha256:{'b' * 64} v0.0.40", result.stdout)
+        self.assertEqual(urls, ["https://api.github.com/repos/pickrui/oixcloud-external-proxy-program/releases/latest"])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_github_json_without_this_asset_is_final_and_says_why(self):
+        asset = "oixcloud-external-proxy-program-arm64"
+        for body, reason in (('{"tag_name":"v0.0.40","assets":[]}', f"未找到发布文件：{asset}"),
+                             ('{"tag_name":"latest","assets":[]}', "发布版本号格式无效"),
+                             ('{"tag_name":"v0.0.40","assets":"none"}', "发布文件列表无效"),
+                             ('{"tag_name":"v0.0.40","prerelease":true,"assets":[]}', "不是正式发布版本"),
+                             (json.dumps({"tag_name": "v0.0.40", "assets": [{"name": asset, "browser_download_url":
+                                 f"https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.39/{asset}"}]}), "发布文件地址无效")):
+            with self.subTest(body=body):
+                result, urls = self.run_release_fixture(api_body=body)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn(f"无法解析最新发布版本元数据（{reason}", result.stdout)
+                self.assertNotIn("download:", result.stdout)
+                self.assertEqual(len(urls), 1)
+                self.assertNotIn("execution error", result.stdout + result.stderr)
+
+    def run_release_fixture(self, manifest=None, release_url=None, download_fails=False, api_body=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             calls = root / "urls"
@@ -338,8 +379,11 @@ url = sys.argv[-1]
 with open({str(calls)!r}, "a") as out:
     out.write(url + "\\n")
 if "api.github.com" in url:
-    sys.exit(22)
-if url.endswith("/releases/latest"):
+    body = {api_body!r}
+    if body is None:
+        sys.exit(22)
+    pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).write_text(body)
+elif url.endswith("/releases/latest"):
     print({release_url!r}, end="")
 elif url.endswith("/SHA256SUMS"):
     output = sys.argv[sys.argv.index("--output") + 1]

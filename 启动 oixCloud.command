@@ -110,16 +110,20 @@ extract_asset_info() {
     -e 'function run(argv) {' \
     -e '  ObjC.import("Foundation");' \
     -e '  const text = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null);' \
-    -e '  if (!text) throw new Error("无法读取发布版本元数据");' \
-    -e '  const release = JSON.parse(text.js);' \
-    -e '  const assetName = argv[1];' \
-    -e '  const asset = (release.assets || []).find(a => a.name === assetName);' \
-    -e '  if (!/^v[0-9]+(?:\.[0-9]+){1,2}$/.test(release.tag_name || "")) throw new Error("发布版本号格式无效");' \
-    -e '  if (!asset || !asset.browser_download_url) throw new Error("未找到发布文件：" + assetName);' \
-    -e '  const prefix = "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/";' \
-    -e '  if (!asset.browser_download_url.startsWith(prefix) || /[\r\n]/.test(asset.browser_download_url)) throw new Error("发布文件地址无效");' \
-    -e '  if (asset.digest && !/^sha256:[0-9a-f]{64}$/i.test(asset.digest)) throw new Error("发布文件摘要无效");' \
-    -e '  return [release.tag_name, asset.browser_download_url, asset.digest || ""].join("\n");' \
+    -e '  let release;' \
+    -e '  try { release = JSON.parse(text.js); } catch (error) { return "not-json"; }' \
+    -e '  if (!release || typeof release !== "object" || Array.isArray(release)) return "not-json";' \
+    -e '  const tag = release.tag_name, name = argv[1];' \
+    -e '  if (release.draft === true || release.prerelease === true) return "invalid:不是正式发布版本";' \
+    -e '  if (typeof tag !== "string" || !/^v[0-9]+(?:\.[0-9]+){1,2}$/.test(tag) || /[\r\n]/.test(tag)) return "invalid:发布版本号格式无效";' \
+    -e '  if (!Array.isArray(release.assets)) return "invalid:发布文件列表无效";' \
+    -e '  const asset = release.assets.find(a => a && a.name === name);' \
+    -e '  if (!asset) return "invalid:未找到发布文件：" + name;' \
+    -e '  const url = "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/" + tag + "/" + name;' \
+    -e '  if (asset.browser_download_url !== url) return "invalid:发布文件地址无效";' \
+    -e '  const digest = asset.digest;' \
+    -e '  if (digest != null && (typeof digest !== "string" || digest.length !== 71 || !/^sha256:[0-9a-f]{64}$/i.test(digest))) return "invalid:发布文件摘要无效";' \
+    -e '  return [tag, url, (digest || "").toLowerCase()].join("\n");' \
     -e '}' \
     "$release_json" "$ASSET_NAME"
 }
@@ -150,8 +154,7 @@ is_valid_release_tag() {
 }
 
 is_trusted_download_url() {
-  [[ "$1" == https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/* \
-      && "$1" != *$'\n'* && "$1" != *$'\r'* ]]
+  [[ "$1" == "https://github.com/${REPO}/releases/download/${2}/${ASSET_NAME}" ]]
 }
 
 verify_release_binary() {
@@ -368,30 +371,42 @@ ensure_cached_command() {
 }
 
 update_if_needed() {
-  local release_json asset_info latest_tag download_url expected_digest local_tag local_sha expected_sha
+  local release_json asset_info reason latest_tag download_url expected_digest local_tag local_sha expected_sha
   release_json="$(/usr/bin/mktemp "${TMPDIR:-/tmp}/oixcloud-release.XXXXXX")" || return 2
 
   log "正在检查最新发布版本..."
+  asset_info=""
   if fetch_latest_release "$release_json"; then
-    if ! asset_info="$(extract_asset_info "$release_json")"; then
-      log "无法解析最新发布版本元数据"
-      rm -f "$release_json"
-      return 2
-    fi
+    # The parser answers on stdout either way, so its reason reaches the log and the
+    # interpreter's own error text stays off the terminal.
+    asset_info="$(extract_asset_info "$release_json" 2>/dev/null)" || asset_info="invalid:"
+    case "$asset_info" in
+      not-json)
+        # GitHub's JSON reads the same over any route. A body that is not JSON (empty, cut
+        # short, a portal's page) is what this network made of it; the release page may get through.
+        log "GitHub API 返回的不是发布元数据，正在通过官方发布页获取版本和校验清单"
+        asset_info=""
+        ;;
+      invalid:*)
+        reason="${asset_info#invalid:}"
+        log "无法解析最新发布版本元数据${reason:+（${reason}）}"
+        rm -f "$release_json"
+        return 2
+        ;;
+    esac
   else
     log "GitHub API 暂不可用，正在通过官方发布页获取版本和校验清单"
-    if ! asset_info="$(fetch_release_asset_info_without_api)"; then
-      log "无法获取有效的发布版本和校验清单"
-      rm -f "$release_json"
-      return 2
-    fi
   fi
   rm -f "$release_json"
+  if [[ -z "$asset_info" ]] && ! asset_info="$(fetch_release_asset_info_without_api)"; then
+    log "无法获取有效的发布版本和校验清单"
+    return 2
+  fi
 
   latest_tag="$(printf '%s\n' "$asset_info" | sed -n '1p')"
   download_url="$(printf '%s\n' "$asset_info" | sed -n '2p')"
   expected_digest="$(printf '%s\n' "$asset_info" | sed -n '3p')"
-  if ! is_valid_release_tag "$latest_tag" || ! is_trusted_download_url "$download_url"; then
+  if ! is_valid_release_tag "$latest_tag" || ! is_trusted_download_url "$download_url" "$latest_tag"; then
     log "发布元数据格式无效"
     return 2
   fi
