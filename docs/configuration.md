@@ -140,6 +140,12 @@ macOS 保存配置时优先把访问令牌移入登录钥匙串，并在文件�
 
 上述设置变更后重新接入 Surge
 
+### macOS 指定出站网卡
+
+同时使用有线、Wi-Fi 或 VPN 时，可运行 `networksetup -listallhardwareports` 查看对应的 `Device` 名称，在配置根对象加入 `"outboundInterface": "en5"`（将 `en5` 换成实际网卡名），保存并重启 Helper
+
+指定后，节点连接和节点 DNS 使用该网卡；网卡不可用时不会改走其他出口，本机回环和链路本地地址仍按本地路由处理；此项不改变系统代理或浏览器路由；移除字段或设为 `null` 即恢复自动选择；Linux 容器请保持默认
+
 ### MITM 证书
 
 macOS 14 及以上可在「客户端接入 › MITM 证书」启用账户证书，默认关闭；账户尚无证书时可按提示创建，然后重新接入 Surge
@@ -406,6 +412,12 @@ Fixed node ports:
 | Allow LAN access | Serve other devices on the same network |
 
 Reconnect Surge after changing these settings
+
+### Select an outbound interface on macOS
+
+If Ethernet, Wi-Fi, or a VPN is active, run `networksetup -listallhardwareports` to find the device name. Add `"outboundInterface": "en5"` to the root of the config, substitute the actual device name, then save and restart Helper.
+
+Node connections and node DNS use that interface without falling back to another uplink. Loopback and link-local addresses stay local. This does not change the system proxy or browser routes. Remove the field or set it to `null` for automatic selection; leave it unset or null on Linux.
 
 ### MITM certificate
 

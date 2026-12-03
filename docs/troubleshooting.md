@@ -30,6 +30,21 @@ HTTP 407 表示网络代理要求鉴权，请检查系统代理凭据；HTTP 403
 | Docker 返回 `401` | 检查 URL 和 `config.json` 中的 `lanAuth` 是否一致 |
 | Docker 状态不健康 | 运行 `docker compose logs -f`，再检查 `curl http://127.0.0.1:6172/health` |
 
+### 升级后本机订阅返回 503
+
+`/list` 返回 `config unavailable` 不一定是登录失效，v0.0.80 的提示也不能区分旧端口映射问题；无需安装 OpenSurge
+
+1. **先看登录和节点**：在菜单栏打开「工具 › 诊断…」，或在 Docker 中运行 `docker compose logs helper`；提示登录失效时用原账号重新登录，等节点加载后再刷新 `/list`
+2. **要保留旧端口，不要先点「注销」**：注销会清除已保存的自动映射；也不要删除配置、状态目录或原 Docker 数据卷
+3. **明确提示「需要导入旧版的端口映射」时**：先备份现有数据；从仍能提供原端口的旧版 Helper 在本机访问 `http://127.0.0.1:6172/clash`（端口按旧配置调整），保存为 `old-map.yaml`；在新版用原配置运行 `oixcloud-external-proxy-program --config <配置文件> --import-port-map old-map.yaml`，然后刷新 `/list` 核对节点和端口
+
+使用官方 Compose 时，在原项目目录运行下面的导入命令，确保 UID 10001 能读取导出文件；不要在公开 issue 上传配置或 YAML，里面可能含有凭据
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/old-map.yaml:/tmp/old-map.yaml:ro" helper \
+  --config /config/config.json --bind 0.0.0.0 --import-port-map /tmp/old-map.yaml
+```
+
 ### 手动创建的 Access Token 无法保存节点筛选
 
 到网页「Access Token 管理」，将当前 Token 的「订阅配置」设为非主订阅地址，再返回 Helper 保存节点筛选
@@ -227,6 +242,21 @@ From v0.0.61, local Surge profiles reuse the last valid remote template to avoid
 | Another instance is running | The tray and `--serve` cannot run together; stop one of them |
 | Docker returns `401` | Match the URL credentials with `lanAuth` in `config.json` |
 | Docker is unhealthy | Run `docker compose logs -f`, then check `curl http://127.0.0.1:6172/health` |
+
+### Local subscription returns 503 after an upgrade
+
+`config unavailable` from `/list` does not by itself mean your sign-in expired. The v0.0.80 message can also mean the old port assignments need importing. OpenSurge is not required.
+
+1. **Check sign-in and nodes first**: open **Tools > Diagnostics…** on macOS, or run `docker compose logs helper` on Docker. If sign-in has expired, sign in again with the same account, wait for nodes to load, and refresh `/list`.
+2. **To keep the old ports, do not sign out first**: signing out clears saved automatic port assignments. Keep the configuration, state directory, and original Docker volume.
+3. **If the message explicitly asks you to import old port assignments**, back up the existing data. From an old Helper that still serves the original ports, open `http://127.0.0.1:6172/clash` locally (use its configured port) and save it as `old-map.yaml`. Run `oixcloud-external-proxy-program --config <config-file> --import-port-map old-map.yaml` with the new Helper and the original config, then refresh `/list` and check the node ports.
+
+With the official Compose deployment, run this import from the original project directory. UID 10001 must be able to read the export. Do not upload the config or YAML to a public issue: they may contain credentials.
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/old-map.yaml:/tmp/old-map.yaml:ro" helper \
+  --config /config/config.json --bind 0.0.0.0 --import-port-map /tmp/old-map.yaml
+```
 
 ### Cannot save node filters with a manually created Access Token
 

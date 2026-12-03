@@ -5,6 +5,7 @@
   "servePort": 6172,
   "mapBasePort": 7200,
   "listenAddress": "0.0.0.0",
+  "outboundInterface": null,
   "lanAuth": {
     "username": "home-user",
     "password": "replace-with-a-strong-password"

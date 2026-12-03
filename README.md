@@ -15,7 +15,7 @@
 | 使用 OpenSurge GUI 与 DHCP/DNS 接管 | [OpenSurge 接入指南](docs/opensurge.md) |
 | 部署到 Linux、NAS 或家用服务器 | [Docker 部署](docs/docker.md) |
 | 保留现有 Surge 配置或自定义规则 | [配置参考](docs/configuration.md) |
-| 安装或连接失败 | [排错](docs/troubleshooting.md) |
+| 安装或连接失败 | [排错](docs/troubleshooting.md) · [升级后 `/list` 返回 503](docs/troubleshooting.md#升级后本机订阅返回-503) |
 
 ### macOS 快速开始
 
@@ -114,7 +114,7 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 | Use the OpenSurge GUI and DHCP/DNS takeover | [OpenSurge integration](docs/opensurge.md#english) |
 | Run on Linux, a NAS, or a home server | [Docker deployment](docs/docker.md#english) |
 | Keep an existing Surge profile or add custom rules | [Configuration](docs/configuration.md#english) |
-| Fix installation or connection problems | [Troubleshooting](docs/troubleshooting.md#english) |
+| Fix installation or connection problems | [Troubleshooting](docs/troubleshooting.md#english) · [`/list` returns 503 after an upgrade](docs/troubleshooting.md#local-subscription-returns-503-after-an-upgrade) |
 
 ### macOS quick start
 
