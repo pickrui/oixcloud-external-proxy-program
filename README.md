@@ -44,7 +44,7 @@
 默认使用本地多端口映射，在 Surge 的 oixCloud 策略组中选择节点并确认能正常访问网络；仅看到菜单栏图标不代表已经连接成功
 - 左键点按图标查看流量趋势、连接和映射，右键或按住 Control 点按打开原菜单；单端口模式可在「节点」中收藏、排序或切换节点
 - 在「设置」中开启「菜单栏显示网速」，上方为上传、下方为下载，空闲时自动隐藏；「活动」中的会话流量是估算值，不代表套餐用量
-- 「异常」按节点、监听端口、协议、原因和错误码合并相隔不超过 10 秒的记录，最多保留 32 组，不含访问地址
+- 「异常」分开显示协议和错误码，不计入明确的策略拒绝和主动取消；相同异常在 10 秒内合并，最多保留 32 组，不含访问地址
 
 macOS 12、13 自动使用 legacy 通用版，该版本尚未经过充分实机测试；macOS 11 不再受支持，构建工具链已不支持该部署目标
 
@@ -143,7 +143,7 @@ Requirements:
 
 Local multi-port mapping is the default. Select a node in an oixCloud policy group in Surge and check network access. The menu bar icon alone does not confirm a working connection
 - Click the icon to see traffic trends, active connections, and node mappings. Right-click or Control-click for the original menu
-- Activity estimates traffic for the current session, not your plan usage. In single-port mode, use Nodes to favorite, sort, or switch nodes
+- Activity estimates traffic for the current session, not your plan usage. In single-port mode, use Nodes to favorite, sort, or switch nodes. The Issues tab lists protocols and error codes separately and excludes explicit policy denials and cancellations
 
 macOS 12 and 13 use the universal legacy build, which has not been fully tested on physical hardware. macOS 11 is no longer supported: the build toolchain no longer targets it
 
