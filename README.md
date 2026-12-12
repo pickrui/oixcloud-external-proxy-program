@@ -42,7 +42,7 @@
    Surge 首次要求安装时确认，然后开启 `Set as System Proxy`
 
 默认使用本地多端口映射，在 Surge 的 oixCloud 策略组中选择节点并确认能正常访问网络；仅看到菜单栏图标不代表已经连接成功
-- 左键点按图标查看流量趋势、连接和映射，右键或按住 Control 点按打开原菜单；在「节点」中搜索或开启「仅收藏」，用上下键选择，按回车切换节点（单端口）或复制地址（多端口）
+- 左键点按图标查看流量趋势、连接和映射，蓝线表示下载，青绿线表示上传，右键或按住 Control 点按打开原菜单；在「节点」中搜索或开启「仅收藏」，用上下键选择，按回车切换节点（单端口）或复制地址（多端口）
 - 在「设置」中开启「菜单栏显示网速」，上方为上传、下方为下载，空闲时自动隐藏；「活动」中的会话流量是估算值，不代表套餐用量，暂停刷新不影响代理和流量统计
 - 「异常」分开显示协议和错误码，不计入明确的策略拒绝和主动取消；相同异常在 10 秒内合并，最多保留 32 组，不含访问地址
 
@@ -142,7 +142,7 @@ Requirements:
    Confirm installation if Surge asks, then enable `Set as System Proxy`
 
 Local multi-port mapping is the default. Select a node in an oixCloud policy group in Surge and check network access. The menu bar icon alone does not confirm a working connection
-- Click the icon to see traffic trends, active connections, and node mappings. Right-click or Control-click for the original menu. In Nodes, search or select Favorites only, use the arrow keys, then press Return to switch nodes (single port) or copy an address (multiple ports)
+- Click the icon for active connections, node mappings, and a traffic chart. Blue shows downloads; teal shows uploads. Right-click or Control-click for the original menu. In Nodes, search or select Favorites only, use the arrow keys, then press Return to switch nodes (single port) or copy an address (multiple ports)
 - Activity estimates traffic for the current session, not your plan usage. Pausing the display does not stop proxying or traffic statistics. The Issues tab lists protocols and error codes separately and excludes explicit policy denials and cancellations
 
 macOS 12 and 13 use the universal legacy build, which has not been fully tested on physical hardware. macOS 11 is no longer supported: the build toolchain no longer targets it
