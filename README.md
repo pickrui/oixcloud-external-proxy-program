@@ -37,13 +37,13 @@
 
    选择 Access Token 或邮箱密码登录，已注册的账号也可通过窗口中的「使用 Google 登录」在浏览器里完成登录，助手会在获取节点时自动登记这台设备
 
-4. 在「概览」中点「接入 Surge」
+4. 登录完成后点「接入 Surge」，或稍后在控制面板的「接入」页操作
 
    Surge 首次要求安装时确认，然后开启 `Set as System Proxy`
 
 默认使用本地多端口映射，在 Surge 的 oixCloud 策略组中选择节点并确认能正常访问网络；仅看到菜单栏图标不代表已经连接成功
-- 左键点按图标查看流量趋势、连接和映射，右键或按住 Control 点按打开原菜单；单端口模式可在「节点」中收藏、排序或切换节点
-- 在「设置」中开启「菜单栏显示网速」，上方为上传、下方为下载，空闲时自动隐藏；「活动」中的会话流量是估算值，不代表套餐用量
+- 左键点按图标查看流量趋势、连接和映射，右键或按住 Control 点按打开原菜单；在「节点」中搜索或开启「仅收藏」，用上下键选择，按回车切换节点（单端口）或复制地址（多端口）
+- 在「设置」中开启「菜单栏显示网速」，上方为上传、下方为下载，空闲时自动隐藏；「活动」中的会话流量是估算值，不代表套餐用量，暂停刷新不影响代理和流量统计
 - 「异常」分开显示协议和错误码，不计入明确的策略拒绝和主动取消；相同异常在 10 秒内合并，最多保留 32 组，不含访问地址
 
 macOS 12、13 自动使用 legacy 通用版，该版本尚未经过充分实机测试；macOS 11 不再受支持，构建工具链已不支持该部署目标
@@ -137,13 +137,13 @@ Requirements:
 
    Sign in with an Access Token or your email and password. If you already have an account and see “Sign in with Google”, you can sign in through your browser. Helper registers this device automatically when it loads nodes.
 
-4. Click "Apply in Surge" in Overview
+4. Click "Apply in Surge" after signing in, or open Setup in the control panel later
 
    Confirm installation if Surge asks, then enable `Set as System Proxy`
 
 Local multi-port mapping is the default. Select a node in an oixCloud policy group in Surge and check network access. The menu bar icon alone does not confirm a working connection
-- Click the icon to see traffic trends, active connections, and node mappings. Right-click or Control-click for the original menu
-- Activity estimates traffic for the current session, not your plan usage. In single-port mode, use Nodes to favorite, sort, or switch nodes. The Issues tab lists protocols and error codes separately and excludes explicit policy denials and cancellations
+- Click the icon to see traffic trends, active connections, and node mappings. Right-click or Control-click for the original menu. In Nodes, search or select Favorites only, use the arrow keys, then press Return to switch nodes (single port) or copy an address (multiple ports)
+- Activity estimates traffic for the current session, not your plan usage. Pausing the display does not stop proxying or traffic statistics. The Issues tab lists protocols and error codes separately and excludes explicit policy denials and cancellations
 
 macOS 12 and 13 use the universal legacy build, which has not been fully tested on physical hardware. macOS 11 is no longer supported: the build toolchain no longer targets it
 
