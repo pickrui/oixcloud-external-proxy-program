@@ -33,17 +33,17 @@
 
    选择「常驻启动」可在登录 Mac 后自动运行，关闭终端后也会继续运行；仅临时使用可选择「临时启动」
 
-3. 点击菜单栏 oixCloud 图标，打开「登录…」
+3. 左键点按菜单栏 oixCloud 图标，在控制面板中点「登录」
 
    选择 Access Token 或邮箱密码登录，已注册的账号也可通过窗口中的「使用 Google 登录」在浏览器里完成登录，助手会在获取节点时自动登记这台设备
 
-4. 打开「客户端接入 › 接入 Surge」
+4. 在「概览」中点「接入 Surge」
 
    Surge 首次要求安装时确认，然后开启 `Set as System Proxy`
 
-默认使用本地多端口映射，节点直接在 Surge 策略组中选择
-
-完成后，Surge 应显示 oixCloud 配置和节点策略组，选择节点后可以正常访问网络；仅看到菜单栏图标不代表已经连接成功
+默认使用本地多端口映射，在 Surge 的 oixCloud 策略组中选择节点并确认能正常访问网络；仅看到菜单栏图标不代表已经连接成功
+- 左键点按图标查看流量趋势、活动连接和节点映射，右键或按住 Control 点按打开原菜单
+- 「活动」中的流量为本次会话估算值，不代表套餐用量；单端口模式可在「节点」中收藏、排序或切换节点
 
 macOS 12、13 自动使用 legacy 通用版，该版本尚未经过充分实机测试；macOS 11 不再受支持，构建工具链已不支持该部署目标
 
@@ -51,7 +51,7 @@ macOS 12、13 自动使用 legacy 通用版，该版本尚未经过充分实机�
 
 OpenSurge 可提供 Web GUI、mihomo TUN、DHCP/DNS、设备策略和流量观察，本助手继续负责 oixCloud 账户、节点与本地出站
 
-1. 在菜单栏打开「客户端接入 › 导出 OpenSurge 配置」
+1. 右键点按菜单栏图标，选择「客户端接入 › 导出 OpenSurge 配置」
 2. 在 OpenSurge 的「来源」页面导入 Finder 中选中的 `OpenSurge.yaml`
 3. 在 OpenSurge 的「网络设置」中选择局域网 DHCP 接管、旁路由或独立下游 LAN
 
@@ -61,7 +61,7 @@ OpenSurge 可提供 Web GUI、mihomo TUN、DHCP/DNS、设备策略和流量观�
 
 ### 更新
 
-通过启动器或手动安装的版本，可用菜单栏「工具 › 检查更新」直接更新；Homebrew 安装的版本请使用 `brew update`、`brew upgrade oixcloud-external-proxy-program`，再重启服务，详见 [Homebrew 安装](docs/configuration.md#homebrew-安装)
+通过启动器或手动安装的版本，可右键点按菜单栏图标，选择「工具 › 检查更新」；Homebrew 安装的版本请使用 `brew update`、`brew upgrade oixcloud-external-proxy-program`，再重启服务，详见 [Homebrew 安装](docs/configuration.md#homebrew-安装)
 
 `启动 oixCloud.command` 每次运行也会检查更新；旧单文件安装可能先升级单文件，重启后再在线迁移为 `~/Applications/oixCloud Helper.app`；如仍显示「已安装…，点击重启」，请点击该客户端菜单项完成重启；迁移保留原命令、配置和开机启动入口
 
@@ -132,17 +132,17 @@ Requirements:
 
    Choose 常驻启动 (persistent startup) to run at login and keep running after Terminal closes, or 临时启动 for temporary use
 
-3. Click the oixCloud icon in the menu bar and open "Sign in…"
+3. Click the oixCloud menu bar icon, then click "Sign in" in the panel
 
    Sign in with an Access Token or your email and password. If you already have an account and see “Sign in with Google”, you can sign in through your browser. Helper registers this device automatically when it loads nodes.
 
-4. Open "Client Setup > Apply in Surge"
+4. Click "Apply in Surge" in Overview
 
    Confirm installation if Surge asks, then enable `Set as System Proxy`
 
-Local multi-port mapping is the default; select nodes directly in Surge policy groups
-
-After setup, Surge should show the oixCloud profile and node policy groups, and network access should work with a selected node. A visible menu bar icon alone does not confirm a working connection
+Local multi-port mapping is the default. Select a node in an oixCloud policy group in Surge and check network access. The menu bar icon alone does not confirm a working connection
+- Click the icon to see traffic trends, active connections, and node mappings. Right-click or Control-click for the original menu
+- Activity estimates traffic for the current session, not your plan usage. In single-port mode, use Nodes to favorite, sort, or switch nodes
 
 macOS 12 and 13 use the universal legacy build, which has not been fully tested on physical hardware. macOS 11 is no longer supported: the build toolchain no longer targets it
 
@@ -150,7 +150,7 @@ macOS 12 and 13 use the universal legacy build, which has not been fully tested 
 
 OpenSurge provides the Web GUI, mihomo TUN, DHCP/DNS, device policies, and traffic visibility. This helper continues to own the oixCloud account, nodes, and local egress
 
-1. Open "Client Setup > Export OpenSurge config" from the menu bar
+1. Right-click the menu bar icon and choose "Client Setup > Export OpenSurge config"
 2. Import the selected `OpenSurge.yaml` from OpenSurge's Sources page
 3. Choose DHCP takeover, manual same-LAN gateway, or an isolated downstream LAN in OpenSurge Network Settings
 
@@ -160,7 +160,7 @@ See [OpenSurge integration and DHCP/DNS takeover](docs/opensurge.md#english) for
 
 ### Updates
 
-For launcher or manual installations, use "Tools > Check for updates" from the menu bar. For Homebrew installations, run `brew update`, `brew upgrade oixcloud-external-proxy-program`, then restart the service; see [Homebrew installation](docs/configuration.md#homebrew-installation)
+For launcher or manual installations, right-click the menu bar icon and choose "Tools > Check for updates". For Homebrew installations, run `brew update`, `brew upgrade oixcloud-external-proxy-program`, then restart the service; see [Homebrew installation](docs/configuration.md#homebrew-installation)
 
 `启动 oixCloud.command` also checks for updates on each launch. An older standalone installation may first update its command, then migrate online to `~/Applications/oixCloud Helper.app` after restarting. If the client shows "Installed … — click to restart", select that menu item to finish restarting. The original commands, configuration and login startup entry are retained
 
