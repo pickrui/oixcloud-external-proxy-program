@@ -98,7 +98,9 @@ TCP 用于 SOCKS5 握手和保持 UDP ASSOCIATE 关联，客户端把 UDP 数据
 
 ### 订阅流量与到期信息
 
-`/clash` 的成功 GET / HEAD 响应通过 `Subscription-Userinfo` 提供账户上传、下载、总流量和到期时间，保持节点 provider YAML 兼容
+`/clash` 仅在本机回环直连或通过 LAN 认证时，才会在 GET / HEAD 响应的 `Subscription-Userinfo` 中返回上传、下载、总流量和到期时间
+
+通过 Docker 主机端口访问时，如需查看这些信息，请配置 `lanAuth` 并在订阅请求中提供用户名和密码；未启用认证时，局域网客户端仍可获取节点 YAML，但看不到用量和到期时间
 
 更新后在 Clash / Mihomo 客户端刷新 provider，支持该信息的客户端可读取并展示用量与到期时间；缺失、无效或过期的数据不会伪造为零值，账户切换与退出后不会继续返回旧账户信息
 
@@ -256,7 +258,9 @@ The filter follows the sign-in token. After it is changed from "Nodes > Node Fil
 
 ### Subscription usage and expiry
 
-Successful `/clash` GET / HEAD responses include `Subscription-Userinfo` with account upload, download, total quota, and expiry, while preserving the proxy provider YAML
+`/clash` includes upload, download, total quota, and expiry in the `Subscription-Userinfo` header for GET and HEAD requests only over a direct loopback connection or after successful LAN authentication.
+
+To see these details through a published Docker port, configure `lanAuth` and include the username and password in your subscription request. With authentication disabled, LAN clients can still fetch the node YAML but will not receive usage or expiry details.
 
 Refresh the provider after updating the helper. Compatible Clash / Mihomo clients can read and display this metadata. Missing, invalid, or expired values are omitted rather than replaced with zeros, and account switches or logout prevent old account metadata from being returned
 
