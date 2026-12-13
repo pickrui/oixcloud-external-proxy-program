@@ -37,12 +37,12 @@
 
    选择 Access Token 或邮箱密码登录，已注册的账号也可通过窗口中的「使用 Google 登录」在浏览器里完成登录，助手会在获取节点时自动登记这台设备
 
-4. 登录完成后点「接入 Surge」，或稍后在控制面板的「接入」页操作
+4. 团队成员先在「账户」中选择团队席位，无需另购个人套餐；登录或切换套餐后，在「接入」页点「接入 Surge」
 
    Surge 首次要求安装时确认，然后开启 `Set as System Proxy`
 
 默认使用本地多端口映射，在 Surge 的 oixCloud 策略组中选择节点并确认能正常访问网络；仅看到菜单栏图标不代表已经连接成功
-- 左键点按图标查看流量趋势、连接和映射，蓝线表示下载，青绿线表示上传，右键或按住 Control 点按打开原菜单；在「节点」中搜索或开启「仅收藏」，用上下键选择，按回车切换节点（单端口）或复制地址（多端口）
+- 左键点按图标查看流量趋势、连接和映射，实线表示下载，虚线表示上传，右键或按住 Control 点按打开原菜单；在「节点」中搜索或开启「仅收藏」，用上下键选择，按回车切换节点（单端口）或复制地址（多端口）
 - 在「设置」中开启「菜单栏显示网速」，上方为上传、下方为下载，空闲时自动隐藏；「活动」中的会话流量是估算值，不代表套餐用量，暂停刷新不影响代理和流量统计
 - 「异常」分开显示协议和错误码，不计入明确的策略拒绝和主动取消；相同异常在 10 秒内合并，最多保留 32 组，不含访问地址
 
@@ -74,13 +74,13 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 
 | 需求 | 入口 |
 |---|---|
-| 查看账户与流量 | 账户 |
+| 切换套餐、查看团队共享流量和本人用量 | 账户；团队席位失效后不会自动切回个人套餐 |
+| 在命令行选择团队 | 单独运行 `--teams` 查看席位，启动 `--serve` 或 `--port` 时添加 `--team-member-id <id>` |
 | 切换中文或英文 | 设置 › 语言 |
 | 切换接入模式 | 在「接入」中直接切换，或使用「设置」›「接入模式」；使用 Surge 时，切换后请重新接入 |
 | 选择节点 | 默认多端口映射模式在 Surge 策略组选择；单端口模式在助手「节点」菜单选择 |
-| 刷新、筛选节点或精简规则 | 节点 › 更新节点或节点筛选…，客户端接入 › 精简规则 |
-| 按需附带账户 MITM 证书（macOS 14+） | 客户端接入 › MITM 证书 |
-| 修改规则后同步 | 客户端接入 › 接入 Surge |
+| 更新节点或同步新规则 | 节点 › 更新节点；修改规则后点「客户端接入」›「接入 Surge」 |
+| 个人套餐选项 | 节点 › 节点筛选…；客户端接入 › 精简规则、MITM 证书（macOS 14+） |
 | 节点更新后自动同步（默认关闭） | 客户端接入 › 节点更新后自动接入 Surge |
 | 导出 OpenSurge profile | 客户端接入 › 导出 OpenSurge 配置 |
 | 检查运行状态 | [工具 › 诊断…](docs/troubleshooting.md#macos-连接诊断) |
@@ -137,12 +137,12 @@ Requirements:
 
    Sign in with an Access Token or your email and password. If you already have an account and see “Sign in with Google”, you can sign in through your browser. Helper registers this device automatically when it loads nodes.
 
-4. Click "Apply in Surge" after signing in, or open Setup in the control panel later
+4. Team members: choose your seat under Account first. No personal plan is required. After signing in or switching plans, go to Setup and click "Apply in Surge"
 
    Confirm installation if Surge asks, then enable `Set as System Proxy`
 
 Local multi-port mapping is the default. Select a node in an oixCloud policy group in Surge and check network access. The menu bar icon alone does not confirm a working connection
-- Click the icon for active connections, node mappings, and a traffic chart. Blue shows downloads; teal shows uploads. Right-click or Control-click for the original menu. In Nodes, search or select Favorites only, use the arrow keys, then press Return to switch nodes (single port) or copy an address (multiple ports)
+- Click the icon for active connections, node mappings, and a traffic chart. The solid line shows downloads and the dashed line shows uploads. Right-click or Control-click for the original menu. In Nodes, search or select Favorites only, use the arrow keys, then press Return to switch nodes (single port) or copy an address (multiple ports)
 - Activity estimates traffic for the current session, not your plan usage. Pausing the display does not stop proxying or traffic statistics. The Issues tab lists protocols and error codes separately and excludes explicit policy denials and cancellations
 
 macOS 12 and 13 use the universal legacy build, which has not been fully tested on physical hardware. macOS 11 is no longer supported: the build toolchain no longer targets it
@@ -173,13 +173,13 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 
 | Task | Menu |
 |---|---|
-| View account and traffic | Account |
+| Switch plans and view shared and personal usage | Account. If a team seat becomes unavailable, Helper does not automatically switch to your personal plan |
+| Select a team from the command line | Run `--teams` separately to list seats. Add `--team-member-id <id>` when starting with `--serve` or `--port` |
 | Change the UI language | Settings > Language |
 | Change connection mode | Settings > Mode… |
 | Select a node | In Surge policy groups for the default port-mapping mode; in the helper’s Nodes menu for single-port mode |
-| Refresh or filter nodes, or toggle lean rules | Nodes > Refresh nodes or Node Filter…, Client Setup > Lean rules |
-| Include the account's MITM certificate (macOS 14+) | Client Setup > MITM certificate |
-| Apply changed settings | Client Setup > Apply in Surge |
+| Refresh nodes or apply new rules | Nodes > Refresh nodes; after changing rules, use Client Setup > Apply in Surge |
+| Personal plan options | Nodes > Node Filter…; Client Setup > Lean rules or MITM certificate (macOS 14+) |
 | Reapply after node updates (off by default) | Client Setup > Automatically reapply Surge after node updates |
 | Export an OpenSurge profile | Client Setup > Export OpenSurge config |
 | Check runtime status | Tools > Diagnostics… |
