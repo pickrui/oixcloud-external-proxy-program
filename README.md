@@ -74,7 +74,7 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 
 | 需求 | 入口 |
 |---|---|
-| 按团队名称切换套餐、查看席位状态、共享流量和本人用量 | 账户；团队席位失效后不会自动切回个人套餐 |
+| 使用管理员发放的团队 Token，无需注册即可查看席位状态、共享流量和本人用量；已注册成员可按团队名称切换套餐 | 账户；团队席位失效后不会自动切回个人套餐 |
 | 在命令行选择团队 | 单独运行 `--teams` 查看席位，启动 `--serve` 或 `--port` 时添加 `--team-member-id <id>` |
 | 切换中文或英文 | 设置 › 语言 |
 | 切换接入模式 | 在「接入」中直接切换，或使用「设置」›「接入模式」；使用 Surge 时，切换后请重新接入 |
@@ -173,7 +173,7 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 
 | Task | Menu |
 |---|---|
-| Switch plans by team name and view seat status, shared usage and personal usage | Account. If a team seat becomes unavailable, Helper does not automatically switch to your personal plan |
+| Use a team token without registering to view seat status, shared traffic and your own usage. Registered members can switch plans by team name | Account. If a team seat becomes unavailable, Helper does not automatically switch to your personal plan |
 | Select a team from the command line | Run `--teams` separately to list seats. Add `--team-member-id <id>` when starting with `--serve` or `--port` |
 | Change the UI language | Settings > Language |
 | Change connection mode | Settings > Mode… |
