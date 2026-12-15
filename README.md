@@ -83,7 +83,7 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 | 个人套餐选项 | 节点 › 节点筛选…；客户端接入 › 精简规则、MITM 证书（macOS 14+） |
 | 节点更新后自动同步（默认关闭） | 客户端接入 › 节点更新后自动接入 Surge |
 | 导出 OpenSurge profile | 客户端接入 › 导出 OpenSurge 配置 |
-| 检查运行状态 | [工具 › 诊断…](docs/troubleshooting.md#macos-连接诊断) |
+| 检查运行状态 | [工具 › 诊断…](docs/troubleshooting.md#macos-连接诊断)；若 Mac 解锁后仍连不上节点，请在退出前运行诊断 |
 | 更新程序 | 启动器或手动安装：工具 › 检查更新；Homebrew：工具 › 通过 Homebrew 更新… |
 | 管理开机启动 | 启动器或手动安装：设置 › 开机启动；Homebrew：参照 [Homebrew 服务命令](docs/configuration.md#homebrew-安装) |
 | 移除启动器安装的自动启动项 | 重新运行 `启动 oixCloud.command`，选择「卸载自动启动」 |
@@ -182,7 +182,7 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 | Personal plan options | Nodes > Node Filter…; Client Setup > Lean rules or MITM certificate (macOS 14+) |
 | Reapply after node updates (off by default) | Client Setup > Automatically reapply Surge after node updates |
 | Export an OpenSurge profile | Client Setup > Export OpenSurge config |
-| Check runtime status | Tools > Diagnostics… |
+| Check runtime status | Tools > Diagnostics… If you still cannot connect after unlocking your Mac, run diagnostics before quitting. |
 | Update the helper | Launcher/manual install: Tools > Check for updates; Homebrew: Tools > Update with Homebrew… |
 | Manage startup at login | Launcher/manual install: Settings > Start at login; Homebrew: see [service commands](docs/configuration.md#homebrew-installation) |
 | Remove the launcher’s login item | Run `启动 oixCloud.command` and choose 卸载自动启动 (Remove Autostart) |
