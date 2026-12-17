@@ -33,7 +33,7 @@
 
    选择「常驻启动」可在登录 Mac 后自动运行，关闭终端后也会继续运行；仅临时使用可选择「临时启动」
 
-3. 左键点按菜单栏 oixCloud 图标，在控制面板中点「登录」
+3. 左键点按菜单栏 oixCloud 图标，在控制面板中点「登录」，若菜单显示「正在启动…」，请稍后再点按图标，也可直接从菜单退出
 
    选择 Access Token 或邮箱密码登录，已注册的账号也可通过窗口中的「使用 Google 登录」在浏览器里完成登录，助手会在获取节点时自动登记这台设备
 
@@ -133,7 +133,7 @@ Requirements:
 
    Choose 常驻启动 (persistent startup) to run at login and keep running after Terminal closes, or 临时启动 for temporary use
 
-3. Click the oixCloud menu bar icon, then click "Sign in" in the panel
+3. Click the oixCloud menu bar icon, then click "Sign in" in the panel. If the menu shows “Starting…”, try again in a moment or quit from the menu
 
    Sign in with an Access Token or your email and password. If you already have an account and see “Sign in with Google”, you can sign in through your browser. Helper registers this device automatically when it loads nodes.
 
