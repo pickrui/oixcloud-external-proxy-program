@@ -76,6 +76,8 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 |---|---|
 | 使用管理员发放的团队 Token，无需注册即可查看席位状态、共享流量和本人用量（今日和本月用量按 UTC+8 统计，跨日或跨月刷新失败时隐藏过期数据）；已注册成员可按团队名称切换套餐 | 账户；团队席位失效后不会自动切回个人套餐 |
 | 在命令行选择团队 | 单独运行 `--teams` 查看席位，启动 `--serve` 或 `--port` 时添加 `--team-member-id <id>` |
+| 管理节点和固定端口 | 右键点按菜单栏图标，选择「打开管理窗口」 |
+| 充值、购买和查看已购套餐 | [管理窗口 › 商店](docs/configuration.md#商店和充值) |
 | 切换中文或英文 | 设置 › 语言 |
 | 切换接入模式 | 从「接入」页的下拉菜单选择，或使用「设置」›「接入模式」；使用 Surge 时，切换后请重新接入 |
 | 选择节点 | 默认多端口映射模式在 Surge 策略组选择；单端口模式在助手「节点」菜单选择 |
@@ -87,8 +89,6 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 | 更新程序 | 启动器或手动安装：工具 › 检查更新；Homebrew：工具 › 通过 Homebrew 更新… |
 | 管理开机启动 | 启动器或手动安装：设置 › 开机启动；Homebrew：参照 [Homebrew 服务命令](docs/configuration.md#homebrew-安装) |
 | 移除启动器安装的自动启动项 | 重新运行 `启动 oixCloud.command`，选择「卸载自动启动」 |
-
-### 更多
 
 - [Homebrew、配置、接入模式和局域网访问](docs/configuration.md)
 - [OpenSurge GUI 与 DHCP/DNS 接管](docs/opensurge.md)
@@ -175,6 +175,8 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 |---|---|
 | Use a team token without registering to view seat status, shared traffic and your own usage. Daily and monthly usage follow UTC+8. If a refresh fails at the start of a new day or month, expired figures stay hidden until the next successful refresh. Registered members can switch plans by team name | Account. If a team seat becomes unavailable, Helper does not automatically switch to your personal plan |
 | Select a team from the command line | Run `--teams` separately to list seats. Add `--team-member-id <id>` when starting with `--serve` or `--port` |
+| Manage nodes and fixed ports | Right-click the menu bar icon and select Open management window |
+| Top up, buy a plan or review purchases | [Management window > Store](docs/configuration.md#store-and-top-ups) |
 | Change the UI language | Settings > Language |
 | Change connection mode | Settings > Mode… |
 | Select a node | In Surge policy groups for the default port-mapping mode; in the helper’s Nodes menu for single-port mode |
@@ -186,8 +188,6 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 | Update the helper | Launcher/manual install: Tools > Check for updates; Homebrew: Tools > Update with Homebrew… |
 | Manage startup at login | Launcher/manual install: Settings > Start at login; Homebrew: see [service commands](docs/configuration.md#homebrew-installation) |
 | Remove the launcher’s login item | Run `启动 oixCloud.command` and choose 卸载自动启动 (Remove Autostart) |
-
-### More
 
 - [Homebrew, configuration, connection modes, and LAN access](docs/configuration.md#english)
 - [OpenSurge GUI and DHCP/DNS takeover](docs/opensurge.md#english)

@@ -91,6 +91,24 @@ macOS 保存配置时优先把访问令牌移入登录钥匙串，并在文件�
 
 节点缓存密钥同样优先使用登录钥匙串，不可用时回退到权限为 `0600` 的本地密钥文件；Linux 容器继续使用配置文件保存令牌，身份密钥与节点缓存保存在持久卷
 
+### 商店和充值
+
+右键点按菜单栏图标，选择「打开管理窗口」›「商店」
+
+- 在「套餐」中选购，选择计费周期和支付方式，按需填写优惠码，再点「查看报价」核对金额，此时取消不会产生订单
+- 在「充值」中选择或输入金额，选择支付方式，点「确认金额」核对后再决定是否提交，关闭窗口不会取消已创建的订单
+- 如付款结果不明，请先核对余额、「已购」和网页充值记录，避免重复付款，「已购」中的激活和更换选项取决于订单状态
+
+商店使用个人账户结算，选择团队席位也一样，仅使用团队令牌登录时不提供商店
+
+### 管理窗口和固定端口
+
+在「固定端口」保存并应用启用的监听后，Helper 只保留这些映射，请核对客户端使用的端口，必要时更新订阅或重新接入 Surge
+
+要恢复按节点分配端口，请切回自动映射
+
+「概览」可查看最近的节点和端口变化，若 Surge 隐藏了代理地址和端口，Helper 会核对选中的配置文件与运行中的策略，实际运行端口仍需在 Surge 中确认
+
 ### 界面语言
 
 默认跟随系统，菜单栏「设置 › 语言」可选中文、English 或跟随系统，选择会保存并立即生效
@@ -142,6 +160,8 @@ macOS 保存配置时优先把访问令牌移入登录钥匙串，并在文件�
 
 ### macOS 指定出站网卡
 
+也可在「设置」›「网络出口」选择网卡，保存并重启 Helper，选「自动选择」可恢复自动路由
+
 同时使用有线、Wi-Fi 或 VPN 时，可运行 `networksetup -listallhardwareports` 查看对应的 `Device` 名称，在配置根对象加入 `"outboundInterface": "en5"`（将 `en5` 换成实际网卡名），保存并重启 Helper
 
 指定后，节点连接和节点 DNS 使用该网卡；网卡不可用时不会改走其他出口，本机回环和链路本地地址仍按本地路由处理；此项不改变系统代理或浏览器路由；移除字段或设为 `null` 即恢复自动选择；Linux 容器请保持默认
@@ -159,6 +179,10 @@ macOS 14 及以上可在「客户端接入 › MITM 证书」启用账户证书�
 ### 节点筛选
 
 Helper 默认每 24 小时在后台更新节点，也可从「节点 › 更新节点」立即刷新
+
+macOS 可在「设置 › 节点自动更新」修改间隔，保存后立即生效
+
+也可在配置文件中将 `nodeRefreshMinutes` 设为 15–1440 之间的整数（分钟），修改后重启 Helper
 
 程序拉取节点时只请求 `nodes=auto`，由面板决定下发哪些节点：
 
@@ -262,6 +286,12 @@ oixcloud-external-proxy-program --serve --listen 6172
 oixcloud-external-proxy-program --serve --mode map --listen 6172
 ```
 
+运行服务或菜单栏的同一系统用户可执行 `oixcloud-external-proxy-program --action status`，将 `status` 换成 `ready` 检查是否就绪，`wait-ready 30` 最多等待 30 秒，`refresh` 请求更新节点，收到 `accepted` 后可再查询状态
+
+单独用 `--port` 启动时不提供这些操作
+
+macOS 菜单栏运行时，`--action manager` 打开管理窗口，`--action store` 打开商店，应用包也支持 `oixcloud-helper://nodes` 等页面链接，详见管理窗口的「快捷指令」
+
 ### 停止自动启动
 
 Homebrew 服务请运行 `brew services stop oixcloud-external-proxy-program`
@@ -364,6 +394,22 @@ On macOS, saving the configuration prefers the login keychain and leaves an `acc
 
 Node-cache keys also prefer the login keychain, falling back to a `0600` local key file when unavailable. Linux containers keep the token in the configuration file and identity keys and node cache in the persistent volume
 
+### Store and top-ups
+
+Right-click the menu bar icon, choose Open management window and select Store.
+
+- In Plans, choose a billing period and payment method. Enter a coupon code if you have one, then select Review price. Cancelling at this point creates no order.
+- In Top up, select or enter an amount and choose a payment method. Select Review top-up to check the total before submitting. Closing the window leaves any existing order open.
+- If a payment result is unclear, check your balance, Purchases and the top-up history on the website before trying again. Activation and plan changes depend on the order status.
+
+The store bills your personal account even when you select a team seat. Signing in with a team token alone does not provide store access.
+
+### Management window and fixed ports
+
+When you apply fixed ports, Helper keeps only the enabled mappings. Check the ports used by your clients and refresh subscriptions or reapply in Surge as needed. Switch back to automatic mapping to assign a port to each node.
+
+Overview shows recent changes to nodes and ports. If Surge hides the endpoints, Helper checks the selected file and active policies. Verify the live ports in Surge.
+
 ### Interface language
 
 The interface follows the system by default. Choose 中文, English, or Follow system under Settings > Language; the selection is saved and takes effect immediately
@@ -415,6 +461,8 @@ Reconnect Surge after changing these settings
 
 ### Select an outbound interface on macOS
 
+You can select an interface in Settings > Network egress, then save and restart Helper. Choose Automatic to restore automatic routing.
+
 If Ethernet, Wi-Fi, or a VPN is active, run `networksetup -listallhardwareports` to find the device name. Add `"outboundInterface": "en5"` to the root of the config, substitute the actual device name, then save and restart Helper.
 
 Node connections and node DNS use that interface without falling back to another uplink. Loopback and link-local addresses stay local. This does not change the system proxy or browser routes. Remove the field or set it to `null` for automatic selection; leave it unset or null on Linux.
@@ -432,6 +480,8 @@ LAN clients need LAN authentication to read a profile containing the CA. Enable 
 ### Node Filter
 
 The helper refreshes nodes every 24 hours by default. For an immediate refresh, choose Nodes > Refresh nodes
+
+On macOS, change the interval in Settings > Refresh nodes every. Changes take effect when saved. You can also set `nodeRefreshMinutes` to an integer from 15 to 1440 in the configuration file and restart the helper.
 
 The helper requests nodes with `nodes=auto` and lets the panel decide which nodes to send:
 
@@ -534,6 +584,10 @@ oixcloud-external-proxy-program --diagnose-config
 oixcloud-external-proxy-program --serve --listen 6172
 oixcloud-external-proxy-program --serve --mode map --listen 6172
 ```
+
+As the user running the service or menu bar app, run `oixcloud-external-proxy-program --action status`. Replace `status` with `ready` to check readiness, `wait-ready 30` to wait up to 30 seconds, or `refresh` to request a node update. Check the status again after receiving `accepted`. These actions are unavailable in standalone `--port` mode.
+
+With the macOS menu bar app running, `--action manager` opens the management window and `--action store` opens the store. The app bundle also supports page links such as `oixcloud-helper://nodes`. See Shortcuts in the management window.
 
 ### Disable automatic startup
 

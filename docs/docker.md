@@ -123,6 +123,16 @@ curl http://127.0.0.1:6172/health
 
 `/health` 不要求鉴权，也不返回账户、节点或配置内容
 
+运行 `docker compose exec helper oixcloud-external-proxy-program --action status` 可查看运行状态，将 `status` 换成 `refresh` 可请求更新节点
+
+Linux 服务的 `/manage` 页面可查看流量、连接和端口映射
+
+默认仅允许容器内回环访问，从宿主机访问映射端口也可能被视为远程连接
+
+仅在受信网络内使用时，可配置 `lanAuth`，在 Compose 的 `command` 中加入 `--web-lan` 并重建容器，然后访问 `http://<主机局域网地址>:6172/manage`
+
+管理页使用 HTTP，请勿将它暴露到公网
+
 ### 文件与端口
 
 | 项目 | 用途 |
@@ -282,6 +292,10 @@ curl http://127.0.0.1:6172/health
 ```
 
 `/health` requires no authentication and exposes no account, node, or profile data
+
+Run `docker compose exec helper oixcloud-external-proxy-program --action status` to inspect the service. Replace `status` with `refresh` to request a node update.
+
+The Linux dashboard at `/manage` shows traffic, connections and port mappings. It accepts container loopback connections by default. Even a connection from the host through a published port may count as remote. On a trusted LAN, configure `lanAuth`, add `--web-lan` to the Compose `command` list and recreate the container. Open `http://<host-LAN-IP>:6172/manage`. The dashboard uses plain HTTP. Keep it off the public internet.
 
 ### Files and ports
 
