@@ -62,11 +62,11 @@ OpenSurge 可提供 Web GUI、mihomo TUN、DHCP/DNS、设备策略和流量观�
 
 ### 更新
 
-通过启动器或手动安装的版本，可右键点按菜单栏图标，选择「工具 › 检查更新」；Homebrew 安装的版本请使用 `brew update`、`brew upgrade oixcloud-external-proxy-program`，再重启服务，详见 [Homebrew 安装](docs/configuration.md#homebrew-安装)
-
-`启动 oixCloud.command` 每次运行也会检查更新；旧单文件安装可能先升级单文件，重启后再在线迁移为 `~/Applications/oixCloud Helper.app`；如仍显示「已安装…，点击重启」，请点击该客户端菜单项完成重启；迁移保留原命令、配置和开机启动入口
-
-内置更新器会校验 SHA-256、Developer ID 和版本号，安装校验失败时自动恢复旧版本；macOS 的令牌存储方式见[账户配置](docs/configuration.md#账户配置)
+**从 v0.1.3 或更早版本升级**　签名团队已变更，请按原安装方式升级，配置保留，可能需要重新登录
+- **启动器（含终端运行）**　[重新下载](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)并解压，双击新版 `启动 oixCloud.command`，选择原启动方式，按提示选「备份并继续」，旧应用将移入 `~/Applications` 下的备份文件夹，新命令会在检查更新时安装完整应用，请按提示重启
+- **直接安装应用或独立命令**　从[发布页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)下载对应应用 ZIP，解压后替换原应用，只用独立命令的用户请替换对应架构的命令文件
+- **[Homebrew](docs/configuration.md#homebrew-安装)**　依次运行 `brew update` 和 `brew upgrade oixcloud-external-proxy-program`，再重启服务
+- **后续更新**　非 Homebrew 用户可右键点按菜单栏图标，选择「工具 › 检查更新」，更新器校验 SHA-256、Developer ID 和版本号，安装校验失败时自动恢复旧版本，令牌存储方式见[账户配置](docs/configuration.md#账户配置)
 
 Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 
@@ -161,11 +161,11 @@ See [OpenSurge integration and DHCP/DNS takeover](docs/opensurge.md#english) for
 
 ### Updates
 
-For launcher or manual installations, right-click the menu bar icon and choose "Tools > Check for updates". For Homebrew installations, run `brew update`, `brew upgrade oixcloud-external-proxy-program`, then restart the service; see [Homebrew installation](docs/configuration.md#homebrew-installation)
-
-`启动 oixCloud.command` also checks for updates on each launch. An older standalone installation may first update its command, then migrate online to `~/Applications/oixCloud Helper.app` after restarting. If the client shows "Installed … — click to restart", select that menu item to finish restarting. The original commands, configuration and login startup entry are retained
-
-The built-in updater verifies SHA-256, the Developer ID, and the exact version; failed installation checks restore the previous version. See [Account configuration](docs/configuration.md#account-configuration) for token storage on macOS
+**Upgrading from v0.1.3 or earlier** The signing team has changed. Use your original installation method. Settings are retained. You may need to sign in again.
+- **Launcher (including Terminal)** [Download and extract the new launcher](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip). Double-click `启动 oixCloud.command`, select your usual mode and choose “备份并继续” (Back up and continue) if prompted. Your old app moves to a backup folder in `~/Applications`. The command installs the full app during its update check. Restart when prompted.
+- **Direct app or standalone installation** Download the matching [release](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest). Extract the app ZIP and replace the old app. If you only use the command, replace it with the new executable for your architecture.
+- **[Homebrew](docs/configuration.md#homebrew-installation)** Run `brew update`, then `brew upgrade oixcloud-external-proxy-program` and restart the service.
+- **Future updates** Outside Homebrew, right-click the menu bar icon and choose "Tools > Check for updates". The updater checks SHA-256, Developer ID and the version, and restores the previous version if installation verification fails. See [Account configuration](docs/configuration.md#account-configuration) for token storage.
 
 Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update commands
 

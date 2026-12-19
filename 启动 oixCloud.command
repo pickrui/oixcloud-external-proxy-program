@@ -32,7 +32,7 @@ ASSET_PATH="${SCRIPT_DIR}/${ASSET_NAME}"
 PROGRAM_PATH="${SCRIPT_DIR}/oixcloud-external-proxy-program"
 INSTALL_PATH="/usr/local/bin/oixcloud-external-proxy-program"
 # 发布二进制应由该 Team ID 的 Developer ID 证书签名（发布方固定）
-EXPECTED_TEAM_ID="WJHBZFHR7D"
+EXPECTED_TEAM_ID="A2GYGN77SN"
 MAX_DOWNLOAD_BYTES=$((64 * 1024 * 1024))
 TAG_FILE="${SCRIPT_DIR}/.oixcloud-external-proxy-program.version"
 LOG_FILE="${SCRIPT_DIR}/oixcloud-external-proxy-program.log"
@@ -142,10 +142,9 @@ matches_digest() {
 # 校验 Developer ID 代码签名，并确认 Team ID 与发布方一致
 verify_signature() {
   local path="$1"
-  /usr/bin/codesign --verify --strict "$path" >/dev/null 2>&1 || return 1
-  local team
-  team="$(/usr/bin/codesign -dv "$path" 2>&1 | /usr/bin/awk -F= '/^TeamIdentifier=/{print $2}')"
-  [[ -n "$team" && "$team" == "$EXPECTED_TEAM_ID" ]]
+  /usr/bin/codesign --verify --strict --all-architectures \
+    -R="anchor apple generic and certificate leaf[subject.OU] = \"$EXPECTED_TEAM_ID\" and identifier \"oixcloud-external-proxy-program\"" \
+    "$path" >/dev/null 2>&1
 }
 
 is_valid_release_tag() {
@@ -656,6 +655,26 @@ start_temporarily() {
   exec "$INSTALL_PATH" --tray
 }
 
+confirm_app_backup() {
+  /usr/bin/osascript -e 'display dialog "检测到旧签名的 oixCloud Helper，是否将旧应用移入同一目录的备份文件夹？备份后，新版会在检查更新时安装完整应用，配置保留，可能需要重新登录\n\n选择「保留旧应用」将只启动新版命令，稍后可再次运行启动器完成迁移" with title "oixCloud Helper" buttons {"保留旧应用", "备份并继续"} default button "备份并继续" cancel button "保留旧应用"' >/dev/null 2>&1
+}
+
+offer_app_backup() {
+  local app="$HOME/Applications/oixCloud Helper.app" details backup
+  [[ -d "$app" && ! -L "$app" ]] || return 0
+  # 旧签名信息只用于识别备份对象，绝不启动旧应用
+  details="$(/usr/bin/codesign -dv "$app" 2>&1)" || return 0
+  [[ "$details" == *$'\nIdentifier=oixcloud-external-proxy-program\n'* &&
+     "$details"$'\n' == *$'\nTeamIdentifier=WJHBZFHR7D\n'* ]] || return 0
+  confirm_app_backup || return 0
+  backup="$(/usr/bin/mktemp -d "${app}.backup.XXXXXX")" || return 1
+  if ! /bin/mv "$app" "$backup/oixCloud Helper.app.disabled"; then
+    /bin/rmdir "$backup" 2>/dev/null || true
+    return 1
+  fi
+  log "已备份旧应用：$backup"
+}
+
 launch_program() {
   local launch_mode="$1"
   local launch_mode_label
@@ -666,11 +685,21 @@ launch_program() {
     exit 1
   fi
 
+  if ! verify_signature "$INSTALL_PATH"; then
+    alert "已安装命令的签名无效，请联网后重新运行新版启动器"
+    return 1
+  fi
+
   /usr/bin/xattr -dr com.apple.quarantine "$INSTALL_PATH" >/dev/null 2>&1 || true
 
   if [[ "${OIX_NO_LAUNCH:-0}" == "1" ]]; then
     log "已设置 OIX_NO_LAUNCH=1，跳过启动"
     return 0
+  fi
+
+  if ! offer_app_backup; then
+    alert "未能备份旧应用，请检查个人应用程序目录权限后重试"
+    return 1
   fi
 
   case "$launch_mode" in

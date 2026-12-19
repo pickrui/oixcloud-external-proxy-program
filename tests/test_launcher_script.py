@@ -55,6 +55,67 @@ class LauncherScriptTest(unittest.TestCase):
         self.assertIn("/^v[0-9]+(?:\\.[0-9]+){1,2}$/", text)
         self.assertIn("/^sha256:[0-9a-f]{64}$/i", text)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Requires the macOS launcher")
+    def test_old_app_backup_requires_matching_metadata_and_consent(self):
+        for team, consent, symlink, prompted, moved in [
+            ("WJHBZFHR7D", True, False, True, True),
+            ("WJHBZFHR7D", False, False, True, False),
+            ("A2GYGN77SN", True, False, False, False),
+            ("WJHBZFHR7D", True, True, False, False),
+        ]:
+            with self.subTest(team=team, consent=consent, symlink=symlink), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                app = root / "Applications/oixCloud Helper.app"
+                app.parent.mkdir()
+                target = root / "elsewhere" if symlink else app
+                target.mkdir()
+                (target / "marker").write_text("old")
+                if symlink:
+                    app.symlink_to(target)
+                stub = root / "codesign"
+                stub.write_text("#!/bin/sh\necho header\necho Identifier=oixcloud-external-proxy-program\n"
+                                f"echo TeamIdentifier={team}\n")
+                stub.chmod(0o755)
+                script = root / "test.command"
+                script.write_text(SCRIPT.read_text().replace("/usr/bin/codesign", self.shell_quote(str(stub))))
+                command = f"""
+                    source ./test.command
+                    confirm_app_backup() {{ touch prompted; return {0 if consent else 1}; }}
+                    log() {{ :; }}
+                    offer_app_backup || exit 1
+                    offer_app_backup
+                """
+                subprocess.run(["/bin/zsh", "-c", command], cwd=root, check=True,
+                               env={**os.environ, "HOME": str(root), "OIX_LAUNCHER_SOURCE_ONLY": "1"})
+                self.assertEqual((root / "prompted").exists(), prompted)
+                self.assertEqual(app.exists(), not moved)
+                backups = list(app.parent.glob("*.backup.*/oixCloud Helper.app.disabled"))
+                self.assertEqual(len(backups), int(moved))
+                self.assertEqual(((backups[0] if moved else app) / "marker").read_text(), "old")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Requires the macOS launcher")
+    def test_invalid_installed_command_cannot_trigger_backup_or_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            candidate = root / "unsigned"
+            candidate.write_text("#!/bin/sh\nexit 0\n")
+            candidate.chmod(0o755)
+            command = f"""
+                source {self.shell_quote(str(SCRIPT))}
+                INSTALL_PATH="$HOME/unsigned"
+                alert() {{ touch alerted; }}
+                offer_app_backup() {{ touch prompted; }}
+                log() {{ :; }}
+                start_temporarily() {{ touch started; }}
+                launch_program temporary
+            """
+            result = subprocess.run(["/bin/zsh", "-c", command], cwd=root,
+                                    env={**os.environ, "HOME": str(root), "OIX_LAUNCHER_SOURCE_ONLY": "1"})
+            self.assertNotEqual(result.returncode, 0)
+            self.assertTrue((root / "alerted").exists())
+            self.assertFalse((root / "prompted").exists())
+            self.assertFalse((root / "started").exists())
+
     def test_launcher_restores_previous_command_after_failed_post_validation(self):
         text = SCRIPT.read_text(encoding="utf-8")
         start = text.index("install_command_atomically()")
