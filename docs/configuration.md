@@ -117,7 +117,9 @@ macOS 保存配置时优先把访问令牌移入登录钥匙串，并在文件�
 
 在「固定端口」保存并应用启用的监听后，Helper 只保留这些映射，请核对客户端使用的端口，必要时更新订阅或重新接入 Surge
 
-要恢复按节点分配端口，请切回自动映射
+切回「自动映射」会停用并保留固定端口，之后可以重新启用
+
+只编辑已停用的端口并保存，不会中断当前映射
 
 「概览」可查看最近的节点和端口变化，若 Surge 隐藏了代理地址和端口，Helper 会核对选中的配置文件与运行中的策略，实际运行端口仍需在 Surge 中确认
 
@@ -430,7 +432,7 @@ The store bills your personal account even when you select a team seat. Signing 
 
 ### Management window and fixed ports
 
-When you apply fixed ports, Helper keeps only the enabled mappings. Check the ports used by your clients and refresh subscriptions or reapply in Surge as needed. Switch back to automatic mapping to assign a port to each node.
+When you apply fixed ports, Helper keeps only the enabled mappings. Check the ports used by your clients and refresh subscriptions or reapply in Surge as needed. Switching back to automatic mapping assigns a port to each node and keeps your fixed ports disabled for later use. Editing a disabled port leaves active mappings unchanged.
 
 Overview shows recent changes to nodes and ports. If Surge hides the endpoints, Helper checks the selected file and active policies. Verify the live ports in Surge.
 
