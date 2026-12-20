@@ -77,7 +77,9 @@ OIX_LAUNCH_MODE=temporary zsh "./启动 oixCloud.command"
 OIX_INSTALL_SCOPE=system zsh "./启动 oixCloud.command"
 ```
 
-v0.1.4 的独立命令在个人账户下运行 `--serve --mode single` 时，如果尚未迁移到完整应用，请在 `config.json` 的 `helperPath` 中填入用户命令的完整绝对路径，或按上方步骤更新系统命令，菜单栏及 `map` 模式无需此设置
+从 v0.1.5 起，个人账户用 `~/.local/bin` 下的独立命令运行 `--serve --mode single` 时，生成的 Surge 配置默认使用该命令的完整路径
+
+如果在 `config.json` 中指定了 `helperPath`，则优先使用该路径，删除此项即可恢复默认行为
 
 ### 账户配置
 
@@ -390,7 +392,9 @@ If old scripts or Surge profiles use `/usr/local/bin`, change them to the absolu
 OIX_INSTALL_SCOPE=system zsh "./启动 oixCloud.command"
 ```
 
-If you run the standalone v0.1.4 command with a personal account and `--serve --mode single` before migrating to the app, set `helperPath` in `config.json` to the absolute path of the user command or update the system command as shown above. Menu bar and `map` modes need no such setting.
+Starting with v0.1.5, if you run the standalone command from `~/.local/bin` with `--serve --mode single` on a personal account, the generated Surge profile uses that command’s full path by default.
+
+An explicit `helperPath` in `config.json` takes precedence. Remove it to restore the default.
 
 ### Account configuration
 

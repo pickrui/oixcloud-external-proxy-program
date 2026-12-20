@@ -1,11 +1,11 @@
 class OixcloudExternalProxyProgram < Formula
   desc "Connect oixCloud nodes to Surge, or build a DHCP/DNS gateway with OpenSurge"
   homepage "https://github.com/pickrui/oixcloud-external-proxy-program"
-  version "0.1.4"
+  version "0.1.5"
   license :cannot_represent
 
   url "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v#{version}/oixcloud-helper-legacy.zip"
-  sha256 "d8e606ecea3bbf1373e68795f3920f824490d209058fbcd908790e39a1539932"
+  sha256 "0a112f5cdf1bdf118920b4ed5ed314a6217ffc5d1597ed4344c55bcd8f3778e8"
 
   depends_on macos: :monterey
 
@@ -13,7 +13,7 @@ class OixcloudExternalProxyProgram < Formula
     on_sonoma :or_newer do
       on_arm do
         url "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v#{version}/oixcloud-helper-arm64.zip"
-        sha256 "d2bad7de476040655f93a13d680eafe4548cc2f6bb72025ffd38a29455d07597"
+        sha256 "7567fca0331706831c819b284844b481bf835c3bf8eac73c3ce4fdb7a5f6ebd3"
 
         def install
           (prefix/"oixCloud Helper.app").install "Contents"
@@ -24,7 +24,7 @@ class OixcloudExternalProxyProgram < Formula
 
       on_intel do
         url "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v#{version}/oixcloud-helper-amd64.zip"
-        sha256 "52115fb046d82889e6a74c2613810e21cc6c14971e0be7d92d3402e33a5d37bc"
+        sha256 "6b99af6078cecd85d1cc4cb0190c9ad572eaef6c4a2cffeaf8e25b71acac8476"
 
         def install
           (prefix/"oixCloud Helper.app").install "Contents"
