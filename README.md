@@ -29,7 +29,7 @@
 
    [下载 ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)
 
-2. 双击 `启动 oixCloud.command`
+2. 双击 `启动 oixCloud.command`，默认安装到 `~/.local/bin`，无需管理员权限，旧版系统命令的更新方式见[手动安装](docs/configuration.md#手动安装)
 
    选择「常驻启动」可在登录 Mac 后自动运行，关闭终端后也会继续运行；仅临时使用可选择「临时启动」
 
@@ -129,7 +129,7 @@ Requirements:
 
    [Download ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)
 
-2. Double-click `启动 oixCloud.command`
+2. Double-click `启动 oixCloud.command`. It installs in `~/.local/bin` without administrator privileges. See [manual installation](docs/configuration.md#manual-installation) to update a system-wide command.
 
    Choose 常驻启动 (persistent startup) to run at login and keep running after Terminal closes, or 临时启动 for temporary use
 

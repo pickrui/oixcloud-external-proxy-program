@@ -30,7 +30,11 @@ else
 fi
 ASSET_PATH="${SCRIPT_DIR}/${ASSET_NAME}"
 PROGRAM_PATH="${SCRIPT_DIR}/oixcloud-external-proxy-program"
-INSTALL_PATH="/usr/local/bin/oixcloud-external-proxy-program"
+SYSTEM_INSTALL_PATH="/usr/local/bin/oixcloud-external-proxy-program"
+INSTALL_PATH="${HOME}/.local/bin/oixcloud-external-proxy-program"
+if [[ "${OIX_INSTALL_SCOPE:-user}" == system ]]; then
+  INSTALL_PATH="$SYSTEM_INSTALL_PATH"
+fi
 # 发布二进制应由该 Team ID 的 Developer ID 证书签名（发布方固定）
 EXPECTED_TEAM_ID="A2GYGN77SN"
 MAX_DOWNLOAD_BYTES=$((64 * 1024 * 1024))
@@ -178,28 +182,29 @@ replace_local_binary() {
   local install_tmp="${target_path}.new.$$.${RANDOM}"
   local install_backup="${target_path}.backup.$$.${RANDOM}"
   local target_replaced=0
+  local -a install_prefix=("${@:5}")
 
-  /bin/cp "$source_path" "$install_tmp" || return 1
-  /bin/chmod 755 "$install_tmp" || return 1
-  verify_release_binary "$install_tmp" "$expected_digest" "$latest_tag" || {
-    /bin/rm -f "$install_tmp"
+  if ! "${install_prefix[@]}" /bin/cp "$source_path" "$install_tmp" \
+      || ! "${install_prefix[@]}" /bin/chmod 755 "$install_tmp" \
+      || ! verify_release_binary "$install_tmp" "$expected_digest" "$latest_tag"; then
+    "${install_prefix[@]}" /bin/rm -f "$install_tmp"
     return 1
-  }
+  fi
   trap 'trap - HUP INT TERM; rollback_local_binary; exit 130' HUP INT TERM
   if [[ -e "$target_path" ]]; then
-    if ! /bin/cp -p "$target_path" "$install_backup"; then
+    if ! "${install_prefix[@]}" /bin/cp -p "$target_path" "$install_backup"; then
       trap - HUP INT TERM
-      /bin/rm -f "$install_tmp"
+      "${install_prefix[@]}" /bin/rm -f "$install_tmp"
       return 1
     fi
   fi
-  if /bin/mv -f "$install_tmp" "$target_path"; then
+  if "${install_prefix[@]}" /bin/mv -f "$install_tmp" "$target_path"; then
     target_replaced=1
   fi
   if [[ "$target_replaced" -eq 1 ]] \
       && verify_release_binary "$target_path" "$expected_digest" "$latest_tag"; then
     trap - HUP INT TERM
-    /bin/rm -f "$install_backup"
+    "${install_prefix[@]}" /bin/rm -f "$install_backup"
     return 0
   fi
   trap - HUP INT TERM
@@ -208,13 +213,13 @@ replace_local_binary() {
 }
 
 rollback_local_binary() {
-  /bin/rm -f "$install_tmp"
+  "${install_prefix[@]}" /bin/rm -f "$install_tmp"
   if [[ "$target_replaced" -eq 1 && -e "$install_backup" ]]; then
-    /bin/mv -f "$install_backup" "$target_path" || true
+    "${install_prefix[@]}" /bin/mv -f "$install_backup" "$target_path" || true
   elif [[ "$target_replaced" -eq 1 ]]; then
-    /bin/rm -f "$target_path"
+    "${install_prefix[@]}" /bin/rm -f "$target_path"
   else
-    /bin/rm -f "$install_backup"
+    "${install_prefix[@]}" /bin/rm -f "$install_backup"
   fi
 }
 
@@ -237,7 +242,6 @@ download_and_install() {
   fi
 
   /bin/chmod 755 "$temp_bin"
-  /usr/bin/xattr -dr com.apple.quarantine "$temp_bin" >/dev/null 2>&1 || true
   if ! verify_release_binary "$temp_bin" "$expected_digest" "$latest_tag"; then
     log "下载文件校验失败，已终止安装"
     rm -f "$temp_bin"
@@ -256,56 +260,6 @@ download_and_install() {
   return 0
 }
 
-install_command_atomically() {
-  setopt localtraps
-  local source_path="$1"
-  local expected_digest="$2"
-  local latest_tag="$3"
-  local install_tmp="${INSTALL_PATH}.new.$$.${RANDOM}"
-  local install_backup="${INSTALL_PATH}.backup.$$.${RANDOM}"
-  local target_replaced=0
-
-  /usr/bin/sudo -p "请输入管理员密码：" /bin/cp "$source_path" "$install_tmp" || return 1
-  /usr/bin/sudo -p "请输入管理员密码：" /bin/chmod 755 "$install_tmp" || return 1
-  /usr/bin/sudo -p "请输入管理员密码：" /usr/bin/xattr -dr com.apple.quarantine "$install_tmp" >/dev/null 2>&1 || true
-  if ! verify_release_binary "$install_tmp" "$expected_digest" "$latest_tag"; then
-    /usr/bin/sudo -p "请输入管理员密码：" /bin/rm -f "$install_tmp" >/dev/null 2>&1 || true
-    return 1
-  fi
-  trap 'trap - HUP INT TERM; rollback_installed_command; exit 130' HUP INT TERM
-  if [[ -e "$INSTALL_PATH" ]]; then
-    if ! /usr/bin/sudo -p "请输入管理员密码：" /bin/cp -p "$INSTALL_PATH" "$install_backup"; then
-      trap - HUP INT TERM
-      /usr/bin/sudo -p "请输入管理员密码：" /bin/rm -f "$install_tmp" >/dev/null 2>&1 || true
-      return 1
-    fi
-  fi
-  if /usr/bin/sudo -p "请输入管理员密码：" /bin/mv -f "$install_tmp" "$INSTALL_PATH"; then
-    target_replaced=1
-  fi
-  if [[ "$target_replaced" -eq 1 ]] \
-      && verify_release_binary "$INSTALL_PATH" "$expected_digest" "$latest_tag"; then
-    trap - HUP INT TERM
-    /usr/bin/sudo -p "请输入管理员密码：" /bin/rm -f "$install_backup" >/dev/null 2>&1 || true
-    return 0
-  fi
-  trap - HUP INT TERM
-  rollback_installed_command
-  return 1
-}
-
-rollback_installed_command() {
-  /usr/bin/sudo -p "请输入管理员密码：" /bin/rm -f "$install_tmp" >/dev/null 2>&1 || true
-  if [[ "$target_replaced" -eq 1 ]] \
-      && /usr/bin/sudo -p "请输入管理员密码：" /usr/bin/test -e "$install_backup"; then
-    /usr/bin/sudo -p "请输入管理员密码：" /bin/mv -f "$install_backup" "$INSTALL_PATH" || true
-  elif [[ "$target_replaced" -eq 1 ]]; then
-    /usr/bin/sudo -p "请输入管理员密码：" /bin/rm -f "$INSTALL_PATH" >/dev/null 2>&1 || true
-  else
-    /usr/bin/sudo -p "请输入管理员密码：" /bin/rm -f "$install_backup" >/dev/null 2>&1 || true
-  fi
-}
-
 ensure_installed_command() {
   local expected_digest="$1"
   local latest_tag="$2"
@@ -319,54 +273,56 @@ ensure_installed_command() {
     fi
   fi
 
-  /bin/chmod 755 "$PROGRAM_PATH"
-  /usr/bin/xattr -dr com.apple.quarantine "$PROGRAM_PATH" >/dev/null 2>&1 || true
-
   if verify_release_binary "$INSTALL_PATH" "$expected_digest" "$latest_tag"; then
     log "已安装命令是最新版本：${INSTALL_PATH}"
     return 0
   fi
 
-  if ! verify_release_binary "$PROGRAM_PATH" "$expected_digest" "$latest_tag"; then
-    log "本地程序校验失败，已终止安装"
+  if [[ -L "$INSTALL_PATH" || -d "$INSTALL_PATH" ]]; then
+    log "安装位置是符号链接或目录，已保留原路径：${INSTALL_PATH}"
     return 1
   fi
 
+  local -a prefix=()
+  if ! /bin/mkdir -p "${INSTALL_PATH:h}" 2>/dev/null || [[ ! -w "${INSTALL_PATH:h}" ]]; then
+    if [[ "$INSTALL_PATH" != "$SYSTEM_INSTALL_PATH" ]]; then
+      log "无法写入用户安装目录：${INSTALL_PATH:h}"
+      return 1
+    fi
+    log "安装到系统目录需要管理员权限"
+    prefix=(/usr/bin/sudo -p "请输入管理员密码：")
+    "${prefix[@]}" /bin/mkdir -p "${INSTALL_PATH:h}" || return 1
+  fi
   log "正在安装命令到 ${INSTALL_PATH}..."
-  log "复制到 /usr/local/bin 需要管理员权限"
-  if ! /usr/bin/sudo -p "请输入管理员密码：" -v; then
-    log "管理员密码验证失败，无法安装 ${INSTALL_PATH}"
-    return 1
-  fi
-
-  /usr/bin/sudo -p "请输入管理员密码：" /bin/mkdir -p /usr/local/bin || return 1
-  if ! install_command_atomically "$PROGRAM_PATH" "$expected_digest" "$latest_tag"; then
-    log "安装后校验失败，旧版本已恢复"
+  if ! replace_local_binary "$PROGRAM_PATH" "$INSTALL_PATH" "$expected_digest" "$latest_tag" "${prefix[@]}"; then
+    log "命令安装失败，请检查目录权限和程序校验结果"
     return 1
   fi
   log "已安装 ${INSTALL_PATH} ${latest_tag}"
 }
 
-ensure_cached_command() {
+ensure_offline_command() {
   local cached_tag cached_digest candidate
 
-  if [[ -x "$PROGRAM_PATH" ]] && verify_signature "$PROGRAM_PATH"; then
-    candidate="$PROGRAM_PATH"
-  elif [[ -x "$ASSET_PATH" ]] && verify_signature "$ASSET_PATH"; then
-    candidate="$ASSET_PATH"
-  else
-    log "没有可用的本地缓存程序"
-    return 1
-  fi
+  for candidate in "$PROGRAM_PATH" "$ASSET_PATH"; do
+    [[ -x "$candidate" ]] && verify_signature "$candidate" || continue
+    cached_tag="$("$candidate" --version 2>/dev/null | /usr/bin/awk '{print $NF}')"
+    is_valid_release_tag "$cached_tag" || continue
+    cached_digest="sha256:$(file_sha256 "$candidate")"
+    log "正在使用 ${cached_tag} 的本地缓存程序"
+    ensure_installed_command "$cached_digest" "$cached_tag"
+    return $?
+  done
 
-  cached_tag="$("$candidate" --version 2>/dev/null | /usr/bin/awk '{print $NF}')"
-  is_valid_release_tag "$cached_tag" || return 1
-  cached_digest="sha256:$(file_sha256 "$candidate")"
-  if [[ "$candidate" != "$PROGRAM_PATH" ]]; then
-    replace_local_binary "$candidate" "$PROGRAM_PATH" "$cached_digest" "$cached_tag" || return 1
-  fi
-  log "正在使用 ${cached_tag} 的本地缓存程序"
-  ensure_installed_command "$cached_digest" "$cached_tag"
+  # 换签前的缓存可能已经失效，仍可使用验签通过的用户命令或旧系统命令
+  for candidate in "$INSTALL_PATH" "$SYSTEM_INSTALL_PATH"; do
+    [[ -x "$candidate" ]] && verify_signature "$candidate" || continue
+    INSTALL_PATH="$candidate"
+    log "正在使用已安装命令：${INSTALL_PATH}"
+    return 0
+  done
+  log "没有可用的本地缓存或已安装命令"
+  return 1
 }
 
 update_if_needed() {
@@ -690,8 +646,6 @@ launch_program() {
     return 1
   fi
 
-  /usr/bin/xattr -dr com.apple.quarantine "$INSTALL_PATH" >/dev/null 2>&1 || true
-
   if [[ "${OIX_NO_LAUNCH:-0}" == "1" ]]; then
     log "已设置 OIX_NO_LAUNCH=1，跳过启动"
     return 0
@@ -730,21 +684,11 @@ main() {
 
   update_if_needed || update_status=$?
 
-  if [[ "$update_status" -ne 0 ]]; then
-    if [[ "$update_status" -eq 2 && ( -x "$PROGRAM_PATH" || -x "$ASSET_PATH" ) ]]; then
-      log "更新检查失败，正在尝试使用本地缓存程序"
-      if ! ensure_cached_command; then
-        alert "无法更新或安装本地缓存的 oixCloud，请查看 ${LOG_FILE}"
-        exit 1
-      fi
-      notify "更新检查失败，将启动本地缓存的 oixCloud Helper"
-    elif [[ "$update_status" -eq 2 && -x "$INSTALL_PATH" ]]; then
-      log "更新检查失败，将启动现有已安装命令"
-      notify "更新检查失败，将启动现有 oixCloud Helper"
-    else
-      alert "无法更新并安装 oixCloud，请查看 ${LOG_FILE}"
-      exit 1
-    fi
+  if [[ "$update_status" -eq 2 ]] && ensure_offline_command; then
+    notify "更新检查失败，将启动本地的 oixCloud Helper"
+  elif [[ "$update_status" -ne 0 ]]; then
+    alert "无法更新并安装 oixCloud，请查看 ${LOG_FILE}"
+    exit 1
   fi
 
   launch_program "$launch_mode"

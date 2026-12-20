@@ -63,11 +63,21 @@ OIX_LAUNCH_MODE=temporary zsh "./启动 oixCloud.command"
 
 启动器会选择匹配系统与架构的产物并执行校验；macOS 12、13 使用 legacy 通用版，macOS 14 及以上按架构选择，macOS 11 不受支持
 
-已安装命令时，也可临时启动菜单栏程序：
+默认安装到 `~/.local/bin`，无需管理员权限，不会修改 shell 配置或覆盖旧的系统命令，重新选择「常驻启动」会让原登录项使用新路径
+
+如果终端找不到命令或仍在运行旧版，请在本页示例中使用完整路径
 
 ```bash
-oixcloud-external-proxy-program --tray
+"$HOME/.local/bin/oixcloud-external-proxy-program" --tray
 ```
+
+旧脚本或 Surge 配置如果固定使用 `/usr/local/bin`，可改为用户命令的绝对路径，或在解压目录中运行以下命令更新系统版，仅在目录不可写时请求管理员权限，Homebrew 用户请用 `brew upgrade oixcloud-external-proxy-program`
+
+```bash
+OIX_INSTALL_SCOPE=system zsh "./启动 oixCloud.command"
+```
+
+v0.1.4 的独立命令在个人账户下运行 `--serve --mode single` 时，如果尚未迁移到完整应用，请在 `config.json` 的 `helperPath` 中填入用户命令的完整绝对路径，或按上方步骤更新系统命令，菜单栏及 `map` 模式无需此设置
 
 ### 账户配置
 
@@ -366,11 +376,21 @@ OIX_LAUNCH_MODE=temporary zsh "./启动 oixCloud.command"
 
 The launcher selects and verifies the build for the OS and architecture: universal legacy on macOS 12/13, architecture-specific on macOS 14 or later; macOS 11 is unsupported
 
-If the command is already installed, start the menu bar app temporarily:
+The launcher installs in `~/.local/bin` without administrator privileges. It leaves your shell settings and any system-wide command unchanged. Select persistent startup again to point the existing login item to the new path.
+
+If Terminal cannot find the command or still runs an older copy, use the full path in the examples on this page.
 
 ```bash
-oixcloud-external-proxy-program --tray
+"$HOME/.local/bin/oixcloud-external-proxy-program" --tray
 ```
+
+If old scripts or Surge profiles use `/usr/local/bin`, change them to the absolute path of the user command or run the following from the extracted folder to update the system copy. The launcher requests administrator privileges only if it cannot write to that directory. Homebrew users should use `brew upgrade oixcloud-external-proxy-program`.
+
+```bash
+OIX_INSTALL_SCOPE=system zsh "./启动 oixCloud.command"
+```
+
+If you run the standalone v0.1.4 command with a personal account and `--serve --mode single` before migrating to the app, set `helperPath` in `config.json` to the absolute path of the user command or update the system command as shown above. Menu bar and `map` modes need no such setting.
 
 ### Account configuration
 

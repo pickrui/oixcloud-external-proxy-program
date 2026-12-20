@@ -51,16 +51,11 @@ docker compose run --rm --no-deps -v "$PWD/old-map.yaml:/tmp/old-map.yaml:ro" he
 
 未绑定非主地址的 Token 不能自动创建客户端订阅；已绑定的 Token 可直接编辑对应地址，无需退出登录；若提示套餐不支持，请先在用户中心确认套餐
 
-### 启动脚本没有权限
+### Apple 无法验证启动脚本或脚本没有权限
 
-在脚本所在目录运行：
+启动器保留 macOS 的隔离标记，若系统提示无法验证 `启动 oixCloud.command`，请停止运行脚本，查看[官方发行页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)的安装说明
 
-```bash
-chmod +x "启动 oixCloud.command"
-xattr -d com.apple.quarantine "启动 oixCloud.command" 2>/dev/null || true
-```
-
-然后重新双击脚本
+如果仅缺少执行权限，确认脚本来源后在解压目录运行 `chmod +x "启动 oixCloud.command"`，再双击启动，若提示安装目录不可写，请检查 `~/.local/bin` 的权限，不要用管理员身份运行整个脚本
 
 ### 常驻启动提示添加启动项失败
 
@@ -264,16 +259,11 @@ On the website, open Access Token Management and set the current token's Subscri
 
 An unbound token cannot automatically create a client subscription. A bound token can edit its subscription without signing out. If the message says your plan does not support node filters, check your plan in the user center
 
-### Launcher permission error
+### Apple cannot verify the launcher or permission is denied
 
-Run this in the directory containing the launcher:
+The launcher preserves macOS quarantine flags. If macOS cannot verify `启动 oixCloud.command`, stop and check the instructions on the [official release page](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest).
 
-```bash
-chmod +x "启动 oixCloud.command"
-xattr -d com.apple.quarantine "启动 oixCloud.command" 2>/dev/null || true
-```
-
-Then double-click the launcher again
+If only the executable permission is missing, confirm the source and run `chmod +x "启动 oixCloud.command"` in the extracted folder, then double-click the launcher. If it cannot write to the install directory, check permissions on `~/.local/bin`. Do not run the entire launcher as an administrator.
 
 ### Persistent startup cannot add the login item
 

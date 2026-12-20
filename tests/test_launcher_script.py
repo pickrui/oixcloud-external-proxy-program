@@ -116,27 +116,130 @@ class LauncherScriptTest(unittest.TestCase):
             self.assertFalse((root / "prompted").exists())
             self.assertFalse((root / "started").exists())
 
-    def test_launcher_restores_previous_command_after_failed_post_validation(self):
-        text = SCRIPT.read_text(encoding="utf-8")
-        start = text.index("install_command_atomically()")
-        end = text.index("ensure_installed_command()", start)
-        install = text[start:end]
+    def test_launcher_leaves_quarantine_intact(self):
+        self.assertFalse(any("com.apple.quarantine" in line for line in SCRIPT.read_text().splitlines()))
 
-        backup = install.index('/bin/cp -p "$INSTALL_PATH" "$install_backup"')
-        replace = install.index('/bin/mv -f "$install_tmp" "$INSTALL_PATH"')
-        validate = install.index(
-            'verify_release_binary "$INSTALL_PATH" "$expected_digest" "$latest_tag"'
-        )
-        restore = install.index('/bin/mv -f "$install_backup" "$INSTALL_PATH"')
+    def run_install(self, root, action, scope=""):
+        # Redirect the system destination and never invoke sudo or launchctl on the host.
+        script = root / "launcher.command"
+        script.write_text(SCRIPT.read_text().replace("/usr/local/bin/", "$HOME/system/bin/")
+                          .replace("/usr/bin/sudo", "unexpected_sudo")
+                          .replace("/usr/bin/xattr", "/usr/bin/false")
+                          .replace("/bin/launchctl", "/usr/bin/false"))
+        command = """
+            source ./launcher.command
+            unexpected_sudo() { touch attempted-sudo; return 1; }
+            log() { :; }
+            alert() { print -u2 -- "$*"; }
+            notify() { :; }
+            verify_signature() { [[ -x "$1" ]]; }
+            PROGRAM_PATH="$HOME/new"
+            ASSET_PATH="$HOME/cache"
+            start_with_launch_agent() { write_launch_agent; }
+        """ + action
+        return subprocess.run(["/bin/zsh", "-c", command], cwd=root, capture_output=True, text=True,
+                              env={**os.environ, "HOME": str(root), "OIX_INSTALL_SCOPE": scope,
+                                   "OIX_LAUNCHER_SOURCE_ONLY": "1", "OIX_LAUNCH_MODE": "launchagent",
+                                   "OIX_NO_LAUNCH": "0"}, timeout=10)
 
-        self.assertLess(backup, replace)
-        self.assertLess(replace, validate)
-        self.assertLess(validate, restore)
-        self.assertIn("setopt localtraps", install)
-        self.assertIn(
-            "trap 'trap - HUP INT TERM; rollback_installed_command; exit 130' HUP INT TERM",
-            install,
-        )
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_user_install_migrates_login_item_without_touching_system_command(self):
+        name = "oixcloud-external-proxy-program"
+        with tempfile.TemporaryDirectory(prefix="oix test ") as directory:
+            root = Path(directory)
+            system = root / "system/bin" / name
+            system.parent.mkdir(parents=True)
+            system.write_text("old")
+            login = root / "Library/LaunchAgents/com.oixcloud.external-proxy-program.tray.plist"
+            login.parent.mkdir(parents=True)
+            login.write_bytes(plistlib.dumps({"ProgramArguments": [str(system), "--tray"]}))
+            candidate = root / "new"
+            candidate.write_text(f"#!/bin/sh\necho {name} v0.1.4\n")
+            candidate.chmod(0o755)
+            result = self.run_install(root, """
+                update_if_needed() { return 2; }
+                main
+            """)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            target = root / ".local/bin" / name
+            self.assertEqual(target.read_bytes(), candidate.read_bytes())
+            self.assertEqual(system.read_text(), "old")
+            self.assertFalse((root / "attempted-sudo").exists())
+            self.assertEqual(plistlib.loads(login.read_bytes())["ProgramArguments"], [str(target), "--tray"])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_offline_launch_uses_existing_system_install_without_copying(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            system = root / "system/bin/oixcloud-external-proxy-program"
+            system.parent.mkdir(parents=True)
+            system.write_text('#!/bin/sh\nprintf "%s %s" "$0" "$1"\n')
+            system.chmod(0o755)
+            result = self.run_install(root, """
+                update_if_needed() { return 2; }
+                OIX_LAUNCH_MODE=temporary
+                main
+            """)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, f"{system} --tray")
+            self.assertFalse((root / ".local").exists())
+
+            # An old signing team's executable cache must not mask a valid installed copy.
+            stale = root / "new"
+            stale.write_text("#!/bin/sh\ntouch stale-started\n")
+            stale.chmod(0o755)
+            result = self.run_install(root, """
+                update_if_needed() { return 2; }
+                verify_signature() { [[ "$1" == "$SYSTEM_INSTALL_PATH" ]]; }
+                OIX_LAUNCH_MODE=temporary
+                main
+            """)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, f"{system} --tray")
+            self.assertFalse((root / "stale-started").exists())
+
+    @unittest.skipUnless(sys.platform == "darwin" and os.getuid() != 0, "Requires unprivileged macOS")
+    def test_only_explicit_system_install_can_request_admin(self):
+        for scope, folder in [("", ".local"), ("system", "system")]:
+            with self.subTest(scope=scope), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                target = root / folder / "bin"
+                target.mkdir(parents=True)
+                target.chmod(0o555)
+                try:
+                    result = self.run_install(root, """
+                        verify_release_binary() { [[ "$1" == "$PROGRAM_PATH" ]]; }
+                        ensure_installed_command sha256:test v0.1.4
+                    """, scope)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual((root / "attempted-sudo").exists(), scope == "system")
+                finally:
+                    target.chmod(0o755)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_failed_post_validation_preserves_previous_install(self):
+        for scope, folder in [("user", ".local"), ("system", "system")]:
+            with self.subTest(scope=scope), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                target = root / folder / "bin/oixcloud-external-proxy-program"
+                target.parent.mkdir(parents=True)
+                target.write_text("old")
+                (root / "new").write_text("new")
+                result = self.run_install(root, """
+                    verify_release_binary() {
+                        if [[ "$1" == "$INSTALL_PATH" ]]; then
+                            [[ "$(cat "$1")" == new ]] && touch post-validation
+                            return 1
+                        fi
+                        return 0
+                    }
+                    ensure_installed_command sha256:test v0.1.4
+                """, scope)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue((root / "post-validation").exists(), result.stderr)
+                self.assertEqual(target.read_text(), "old")
+                self.assertEqual(list(target.parent.iterdir()), [target])
+                self.assertFalse((root / "attempted-sudo").exists())
 
     def test_local_replacement_restores_previous_file_after_term(self):
         with tempfile.TemporaryDirectory() as directory:
