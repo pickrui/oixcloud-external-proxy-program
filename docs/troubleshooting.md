@@ -25,10 +25,12 @@ HTTP 407 表示网络代理要求鉴权，请检查系统代理凭据；HTTP 403
 | 旧版无法更新或首次打开被拦截 | [从旧版迁移](#从旧版迁移) · [首次打开被拦截](#首次打开被拦截) |
 | 看不到菜单栏图标 | 在本机图形会话运行 `oixcloud-external-proxy-program --tray`，并检查菜单栏是否隐藏了图标 |
 | 提示未登录 | 打开「登录…」，使用 Access Token、邮箱密码或窗口提供的 Google 登录 |
+| 切换团队后 Surge 规则变少 | 在「接入」页查看「生成规则」，对照[团队基础规则与团队订阅](configuration.md#团队订阅与-surge-规则) |
 | Surge 没有流量 | 确认已接入 Surge、已选择节点，并开启 `Set as System Proxy` |
 | 修改设置后没有变化 | 重新点「客户端接入 › 接入 Surge」 |
 | 提示已有实例 | 托盘和 `--serve` 不能同时运行，停止其中一个 |
 | Docker 返回 `401` | 检查 URL 和 `config.json` 中的 `lanAuth` 是否一致 |
+| Docker 提示 `The volume is read only` 或设备数据目录权限不足 | 保留只读根文件系统，检查 [`/data` 挂载和运行用户](docker.md#只读文件系统与数据卷) |
 | Docker 状态不健康 | 运行 `docker compose logs -f`，再检查 `curl http://127.0.0.1:6172/health` |
 
 ### 升级后本机订阅返回 503
@@ -293,10 +295,12 @@ From v0.0.61, local Surge profiles reuse the last valid remote template to avoid
 | Cannot update or open Helper | [Migrate from older versions](#migrating-from-older-versions) · [First launch blocked](#if-macos-blocks-the-first-launch) |
 | No menu bar icon | Run `oixcloud-external-proxy-program --tray` in a local graphical session and check whether the menu bar hid the icon |
 | Logged out | Open "Sign in…" and use an Access Token, email/password, or Google sign-in when offered |
+| Fewer Surge rules after switching to a team | Check Setup → Rules to apply and compare [Team base rules and Team subscription](configuration.md#team-subscriptions-and-surge-rules) |
 | No traffic in Surge | Confirm the profile is connected, a node is selected, and `Set as System Proxy` is enabled |
 | Settings did not change | Use "Client Setup > Apply in Surge" again |
 | Another instance is running | The tray and `--serve` cannot run together; stop one of them |
 | Docker returns `401` | Match the URL credentials with `lanAuth` in `config.json` |
+| Docker reports `The volume is read only` or device storage access denied | Keep the root filesystem read-only and check [the `/data` mount and container user](docker.md#read-only-filesystem-and-data-volume) |
 | Docker is unhealthy | Run `docker compose logs -f`, then check `curl http://127.0.0.1:6172/health` |
 
 ### Local subscription returns 503 after an upgrade

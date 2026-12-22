@@ -106,6 +106,10 @@ TCP 用于 SOCKS5 握手和保持 UDP ASSOCIATE 关联，客户端把 UDP 数据
 
 ### 更新
 
+使用默认用户 `10001:10001` 时，保留原来的 `oixcloud-data` 卷即可
+
+**自定义过容器用户的旧版部署**请先[检查数据目录](#只读文件系统与数据卷)，确认设备身份和端口映射已保存在持久卷中再重建容器
+
 Compose 固定使用 `latest`，以后无需修改版本号：
 
 ```bash
@@ -132,6 +136,25 @@ Linux 服务的 `/manage` 页面可查看流量、连接和端口映射
 仅在受信网络内使用时，可配置 `lanAuth`，在 Compose 的 `command` 中加入 `--web-lan` 并重建容器，然后访问 `http://<主机局域网地址>:6172/manage`
 
 管理页使用 HTTP，请勿将它暴露到公网
+
+### 只读文件系统与数据卷
+
+从 v0.1.8 起，官方镜像默认将设备身份、节点缓存和端口映射保存在 `/data`，即使自定义了运行用户也一样
+
+可保留 `read_only: true` 和两个配置文件的 `:ro` 挂载，请确保运行用户能读写持久卷 `oixcloud-data:/data`，`/tmp` 不能替代这个卷
+
+如果日志同时出现 `local control socket unavailable` 和 `The volume is read only`，或提示设备数据目录权限不足，请在部署目录检查实际运行用户和挂载
+
+```bash
+docker compose exec helper sh -c 'id; echo "HOME=$HOME"; getent passwd "$(id -u)" | cut -d: -f6; ls -ldn /data /data/.config /data/.config/oixcloud-external-proxy-program'
+docker inspect "$(docker compose ps -q helper)" --format '{{range .Mounts}}{{println .Destination .RW}}{{end}}'
+```
+
+- 确认输出包含 `/data true`，并检查运行用户能否在 `/data` 和已有的状态子目录中读写和创建文件，首次启动失败时，部分子目录可能还未创建
+- 官方配置使用 `10001:10001` 和 `HOME=/data`，在 v0.1.7 及更早版本中，自定义 UID 可能让程序改用 `getent` 查到的主目录，例如 `/home/ubuntu` 或 `/root`
+- **重建前**，如果旧数据在 `/data` 之外，先用 `docker compose stop helper` 停止服务并保留旧容器，私下备份旧主目录中的 Helper 数据，包括隐藏文件和端口映射，再按原相对路径迁移到可写的持久卷，核对文件属主和权限，避免覆盖已有数据或公开备份
+- 继续使用 v0.1.7 或更早的镜像时，如果自定义 UID 对应的主目录指向其他位置，请在迁移后将 Compose 的 `user` 恢复为 `"10001:10001"`，确认该用户能读取配置并读写原数据卷，单独重建容器不会改变用户设置
+- 保留原卷，不要执行 `docker compose down -v`，确认数据已持久化后运行 `docker compose up -d --force-recreate helper`，再用 `--action status` 检查状态并确认节点可用
 
 ### 文件与端口
 
@@ -276,6 +299,10 @@ Refresh the provider after updating the helper. Compatible Clash / Mihomo client
 
 ### Update
 
+If you use the default user `10001:10001`, keep the original `oixcloud-data` volume.
+
+**If you changed the container user on an older installation**, [check the data directory](#read-only-filesystem-and-data-volume) before recreating the container. Make sure your device identity and port assignments are on persistent storage.
+
 Compose uses `latest`, so no version edit is required:
 
 ```bash
@@ -296,6 +323,25 @@ curl http://127.0.0.1:6172/health
 Run `docker compose exec helper oixcloud-external-proxy-program --action status` to inspect the service. Replace `status` with `refresh` to request a node update.
 
 The Linux dashboard at `/manage` shows traffic, connections and port mappings. It accepts container loopback connections by default. Even a connection from the host through a published port may count as remote. On a trusted LAN, configure `lanAuth`, add `--web-lan` to the Compose `command` list and recreate the container. Open `http://<host-LAN-IP>:6172/manage`. The dashboard uses plain HTTP. Keep it off the public internet.
+
+### Read-only filesystem and data volume
+
+Starting with v0.1.8, the official image stores the device identity, cached nodes and port assignments in `/data` by default, even when you change the container user.
+
+Keep `read_only: true` and both `:ro` configuration mounts. Make sure the container user can read and write the persistent `oixcloud-data:/data` volume. Files in `/tmp` cannot replace that volume.
+
+If the logs show both `local control socket unavailable` and `The volume is read only`, or report device storage access denied, run these checks from the deployment directory.
+
+```bash
+docker compose exec helper sh -c 'id; echo "HOME=$HOME"; getent passwd "$(id -u)" | cut -d: -f6; ls -ldn /data /data/.config /data/.config/oixcloud-external-proxy-program'
+docker inspect "$(docker compose ps -q helper)" --format '{{range .Mounts}}{{println .Destination .RW}}{{end}}'
+```
+
+- Look for `/data true`. Check that the container user can read, write and create files in `/data` and its existing state directories. Some directories may still be missing after a failed first start.
+- The supplied configuration uses `10001:10001` and `HOME=/data`. On v0.1.7 and earlier, a custom UID can cause Helper to use the home directory reported by `getent`, such as `/home/ubuntu` or `/root`.
+- **Before recreating the container**, if the old data is outside `/data`, run `docker compose stop helper` and keep the old container. Privately back up Helper’s data from the previous home directory, including hidden files and port assignments. Migrate it to the writable volume using the same relative paths. Check ownership and permissions. Avoid overwriting existing data or sharing the backup.
+- If you are staying on v0.1.7 or earlier and the custom UID points to another home directory, restore `user: "10001:10001"` in Compose after migration. Check that this user can read the configuration and read and write the original volume. Recreating the container alone keeps the existing user setting.
+- Keep the original volume. Avoid `docker compose down -v`. Once the data is on persistent storage, run `docker compose up -d --force-recreate helper`, check `--action status` and confirm that nodes are available.
 
 ### Files and ports
 

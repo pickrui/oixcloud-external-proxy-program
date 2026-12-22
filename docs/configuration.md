@@ -215,6 +215,22 @@ macOS 可在「设置 › 节点自动更新」修改间隔，保存后立即生
 
 旧版的「海外网络环境」「应急模式」「可选项参数」及配置项 `oixParams` 已移除，旧配置中的该字段会被忽略
 
+### 团队订阅与 Surge 规则
+
+在 macOS 上打开菜单栏里的 Helper，查看「接入」页的「生成规则」
+
+| 显示内容 | 登录方式 | 规则来源 |
+|---|---|---|
+| 团队基础规则 | 用个人账户登录，在「账户」中选择团队席位 | Helper 生成基础规则，默认让自身进程和三个私网网段直连，其余流量由 `FINAL,Proxy` 交给 `Proxy` 策略组 |
+| 团队订阅 | 使用管理员单独发放的团队 Token 登录 | 由团队订阅下发，具体规则以订阅内容为准 |
+
+使用团队席位时，更新节点会刷新可用节点，不会导入个人套餐的分流规则
+
+- **补充几条规则**　在 [`custom.conf`](#自定义-surge-配置) 的 `[Rule]` 段添加规则，再点「接入 Surge」，直接编辑托管配置的改动会在刷新时被覆盖
+- **保留整套分流规则**　使用 `map` 模式，按[保留现有 Surge 配置](#保留现有-surge-配置)在自己的配置中引用 `/list`，并保留 Helper 进程直连规则
+
+如果显示「团队订阅」且规则与预期不符，请反馈 Helper 版本和「生成规则」的显示内容，切勿公开 Token 或订阅链接
+
 ### 保留现有 Surge 配置
 
 不使用「接入 Surge」时，保持 Helper 为 `map` 模式，在现有配置的 `[Proxy Group]` 段中添加本地节点列表：
@@ -525,6 +541,22 @@ After saving, the helper refreshes its nodes and local mapped ports; reconnect S
 The filter is saved to your account and follows the sign-in token: every device signed in to this app with the same account or Access Token shares it, Docker deployments included. It can also be edited in the web user center
 
 The older Overseas Network Environment, Emergency Mode, and Optional Parameters settings and the `oixParams` config field have been removed; existing configs keep working and the field is ignored
+
+### Team subscriptions and Surge rules
+
+On macOS, open Helper from the menu bar and check **Setup → Rules to apply**.
+
+| Label | How you signed in | Where the rules come from |
+|---|---|---|
+| Team base rules | You signed in with your personal account and selected a team seat under Account. | Helper routes its own process and three private network ranges directly. `FINAL,Proxy` sends all other traffic to the `Proxy` group. |
+| Team subscription | You signed in with a standalone team token issued by an administrator. | The team subscription supplies the rules. The exact list depends on the subscription. |
+
+When you select a team seat, refreshing nodes updates the available nodes without importing your personal plan’s routing rules.
+
+- **Add a few rules.** Put them in the `[Rule]` section of [`custom.conf`](#custom-surge-configuration), then choose **Apply in Surge**. A refresh overwrites direct edits to the managed profile.
+- **Keep your full rule set.** Use `map` mode and [reference `/list` in your existing Surge profile](#keep-an-existing-surge-profile). Keep the direct rules for Helper processes.
+
+If you see **Team subscription** and the rules look wrong, report your Helper version and the label under **Rules to apply**. Keep tokens and subscription URLs private.
 
 ### Keep an existing Surge profile
 

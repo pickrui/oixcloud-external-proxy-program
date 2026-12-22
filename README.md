@@ -74,7 +74,7 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 
 | 需求 | 入口 |
 |---|---|
-| 使用管理员发放的团队 Token，无需注册即可查看席位状态、共享流量和本人用量（今日和本月用量按 UTC+8 统计，跨日或跨月刷新失败时隐藏过期数据）；已注册成员可按团队名称切换套餐 | 账户；团队席位失效后不会自动切回个人套餐 |
+| 使用管理员发放的团队 Token，无需注册即可查看席位状态、共享流量和本人用量（今日和本月用量按 UTC+8 统计，跨日或跨月刷新失败时隐藏过期数据）；已注册成员可按团队名称切换套餐 | 账户；团队席位失效后不会自动切回个人套餐，详见[团队订阅与 Surge 规则](docs/configuration.md#团队订阅与-surge-规则) |
 | 在命令行选择团队 | 单独运行 `--teams` 查看席位，启动 `--serve` 或 `--port` 时添加 `--team-member-id <id>` |
 | 管理节点和固定端口 | 右键点按菜单栏图标，选择「打开管理窗口」 |
 | 充值、购买和查看已购套餐 | [管理窗口 › 商店](docs/configuration.md#商店和充值) |
@@ -173,7 +173,7 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 
 | Task | Menu |
 |---|---|
-| Use a team token without registering to view seat status, shared traffic and your own usage. Daily and monthly usage follow UTC+8. If a refresh fails at the start of a new day or month, expired figures stay hidden until the next successful refresh. Registered members can switch plans by team name | Account. If a team seat becomes unavailable, Helper does not automatically switch to your personal plan |
+| Use a team token without registering to view seat status, shared traffic and your own usage. Daily and monthly usage follow UTC+8. If a refresh fails at the start of a new day or month, expired figures stay hidden until the next successful refresh. Registered members can switch plans by team name | Account. If a team seat becomes unavailable, Helper does not automatically switch to your personal plan. See [Team subscriptions and Surge rules](docs/configuration.md#team-subscriptions-and-surge-rules) |
 | Select a team from the command line | Run `--teams` separately to list seats. Add `--team-member-id <id>` when starting with `--serve` or `--port` |
 | Manage nodes and fixed ports | Right-click the menu bar icon and select Open management window |
 | Top up, buy a plan or review purchases | [Management window > Store](docs/configuration.md#store-and-top-ups) |
