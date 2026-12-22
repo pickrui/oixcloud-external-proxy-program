@@ -20,14 +20,13 @@
 ### macOS 快速开始
 
 准备：
-
 - Surge for Mac
 - 可用的 oixCloud 账户，支持 Access Token、邮箱密码或 Google 登录
 - macOS 12 或更高版本
 
-1. 下载并解压仓库
+**v0.1.6 或更早版本请先[按原安装方式升级](#更新)** · [首次打开被拦截](docs/troubleshooting.md#首次打开被拦截)
 
-   [下载 ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)
+1. [下载启动器 ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip) 并解压
 
 2. 双击 `启动 oixCloud.command`，默认安装到 `~/.local/bin`，无需管理员权限，旧版系统命令的更新方式见[手动安装](docs/configuration.md#手动安装)
 
@@ -62,7 +61,8 @@ OpenSurge 可提供 Web GUI、mihomo TUN、DHCP/DNS、设备策略和流量观�
 
 ### 更新
 
-**从旧 Apple 签名版迁移**　旧版内置更新器无法完成首次换签，请按原安装方式升级，保留配置和设备标识，可能需要重新登录<br>新版为项目自签名，未经 Apple 公证，macOS 可能阻止打开，请核对来源和签名，无需安装根证书或关闭系统安全检查
+**从 v0.1.6 或更早版本升级**　自 v0.1.7 起，Helper 改用项目自签名证书，未经 Apple 公证，旧版「检查更新」和旧启动器无法验证新签名<br>请先退出旧程序，**不要点「注销」**，保留原配置和设备标识，按原安装方式[手动迁移一次](docs/troubleshooting.md#从旧版迁移)，若令牌只保存在旧钥匙串，需要重新登录
+
 - **启动器（含终端运行）**　[重新下载](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)并解压，双击新版 `启动 oixCloud.command`，选择原启动方式，按提示选「备份并继续」，旧应用将移入 `~/Applications` 下的备份文件夹，新命令会在检查更新时安装完整应用，请按提示重启
 - **直接安装应用或独立命令**　从[发布页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)下载对应应用 ZIP，解压后替换原应用，只用独立命令的用户请替换对应架构的命令文件
 - **[Homebrew](docs/configuration.md#homebrew-安装)**　依次运行 `brew update` 和 `brew upgrade oixcloud-external-proxy-program`，再重启服务
@@ -86,7 +86,7 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 | 节点更新后自动同步（默认关闭） | 客户端接入 › 节点更新后自动接入 Surge |
 | 导出 OpenSurge profile | 客户端接入 › 导出 OpenSurge 配置 |
 | 检查运行状态 | [工具 › 诊断…](docs/troubleshooting.md#macos-连接诊断)；若 Mac 解锁后仍连不上节点，请在退出前运行诊断 |
-| 更新程序 | 启动器或手动安装：工具 › 检查更新；Homebrew：工具 › 通过 Homebrew 更新… |
+| 更新程序 | [旧版迁移](#更新) · 启动器或手动安装：工具 › 检查更新；Homebrew：工具 › 通过 Homebrew 更新… |
 | 管理开机启动 | 启动器或手动安装：设置 › 开机启动；Homebrew：参照 [Homebrew 服务命令](docs/configuration.md#homebrew-安装) |
 | 移除启动器安装的自动启动项 | 重新运行 `启动 oixCloud.command`，选择「卸载自动启动」 |
 
@@ -120,14 +120,13 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 ### macOS quick start
 
 Requirements:
-
 - Surge for Mac
 - An active oixCloud account; Access Token, email/password, and Google sign-in are supported
 - macOS 12 or later
 
-1. Download and extract the repository
+**On v0.1.6 or earlier? [Migrate first](#updates)** · [If macOS blocks the first launch](docs/troubleshooting.md#if-macos-blocks-the-first-launch)
 
-   [Download ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)
+1. [Download the launcher ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip) and extract it.
 
 2. Double-click `启动 oixCloud.command`. It installs in `~/.local/bin` without administrator privileges. See [manual installation](docs/configuration.md#manual-installation) to update a system-wide command.
 
@@ -161,7 +160,8 @@ See [OpenSurge integration and DHCP/DNS takeover](docs/opensurge.md#english) for
 
 ### Updates
 
-**Moving from a Developer ID build** Use your original installation method for this transition. The old updater cannot install the new signature. Settings and the device ID are retained. You may need to sign in again.<br>The new build is self-signed and has no Apple notarization. macOS may block it. Verify its source and signature. Leave system security settings and root certificates unchanged.
+**Upgrading from v0.1.6 or earlier** — Starting with v0.1.7, Helper is self-signed and has not been notarized by Apple. The old updater and launcher cannot verify the new signature.<br>Quit Helper. **Do not choose “Sign out”.** Keep your settings and device ID. [Migrate once](docs/troubleshooting.md#migrating-from-older-versions) using your original installation method. If your token was stored only in the old Keychain, sign in again.
+
 - **Launcher (including Terminal)** [Download and extract the new launcher](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip). Double-click `启动 oixCloud.command`, select your usual mode and choose “备份并继续” (Back up and continue) if prompted. Your old app moves to a backup folder in `~/Applications`. The command installs the full app during its update check. Restart when prompted.
 - **Direct app or standalone installation** Download the matching [release](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest). Extract the app ZIP and replace the old app. If you only use the command, replace it with the new executable for your architecture.
 - **[Homebrew](docs/configuration.md#homebrew-installation)** Run `brew update`, then `brew upgrade oixcloud-external-proxy-program` and restart the service.
@@ -185,7 +185,7 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 | Reapply after node updates (off by default) | Client Setup > Automatically reapply Surge after node updates |
 | Export an OpenSurge profile | Client Setup > Export OpenSurge config |
 | Check runtime status | Tools > Diagnostics… If you still cannot connect after unlocking your Mac, run diagnostics before quitting. |
-| Update the helper | Launcher/manual install: Tools > Check for updates; Homebrew: Tools > Update with Homebrew… |
+| Update the helper | [Older versions](#updates) · Launcher/manual install: Tools > Check for updates; Homebrew: Tools > Update with Homebrew… |
 | Manage startup at login | Launcher/manual install: Settings > Start at login; Homebrew: see [service commands](docs/configuration.md#homebrew-installation) |
 | Remove the launcher’s login item | Run `启动 oixCloud.command` and choose 卸载自动启动 (Remove Autostart) |
 

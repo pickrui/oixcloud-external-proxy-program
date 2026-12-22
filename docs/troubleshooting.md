@@ -22,6 +22,7 @@ HTTP 407 表示网络代理要求鉴权，请检查系统代理凭据；HTTP 403
 
 | 现象 | 处理 |
 |---|---|
+| 旧版无法更新或首次打开被拦截 | [从旧版迁移](#从旧版迁移) · [首次打开被拦截](#首次打开被拦截) |
 | 看不到菜单栏图标 | 在本机图形会话运行 `oixcloud-external-proxy-program --tray`，并检查菜单栏是否隐藏了图标 |
 | 提示未登录 | 打开「登录…」，使用 Access Token、邮箱密码或窗口提供的 Google 登录 |
 | Surge 没有流量 | 确认已接入 Surge、已选择节点，并开启 `Set as System Proxy` |
@@ -51,9 +52,64 @@ docker compose run --rm --no-deps -v "$PWD/old-map.yaml:/tmp/old-map.yaml:ro" he
 
 未绑定非主地址的 Token 不能自动创建客户端订阅；已绑定的 Token 可直接编辑对应地址，无需退出登录；若提示套餐不支持，请先在用户中心确认套餐
 
-### Apple 无法验证启动脚本或脚本没有权限
+### 从旧版迁移
 
-启动器保留 macOS 的隔离标记，若系统提示无法验证 `启动 oixCloud.command`，请停止运行脚本，查看[官方发行页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)的安装说明
+macOS 版从 v0.1.7 起改用项目自签名证书，v0.1.6 及更早版本的内置更新器和旧启动器无法验证新签名，请联网按原安装方式升级一次
+
+右键点按菜单栏图标，选择「退出 oixCloud Helper」，**不要点「注销」**，否则会清除自动端口映射
+
+保留原配置文件、设备标识和数据目录，自定义配置请沿用原路径
+
+#### 使用启动器
+
+1. [重新下载启动器 ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip) 并解压，双击新目录中的 `启动 oixCloud.command`，选择原来的「常驻启动」或「临时启动」
+2. 检测到旧签名应用时，选「备份并继续」将旧应用移入 `~/Applications` 中的备份文件夹，若选择「保留旧应用」，只会启动新版命令，稍后可再次运行新版启动器完成迁移
+3. 新版命令会在首次成功检查更新时安装完整应用，若「工具」菜单显示「已安装…，点击重启」，点按该项完成切换
+
+启动器默认安装到 `~/.local/bin`，若 Surge 或脚本仍指定 `/usr/local/bin`，请按[手动安装](configuration.md#手动安装)更新原路径
+
+#### 手动安装应用或独立命令
+
+在苹果菜单「关于本机」查看系统和芯片，从[最新发行页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)选择对应文件
+
+| 系统和芯片 | 应用 ZIP | 独立命令 |
+|---|---|---|
+| macOS 12–13 | `oixcloud-helper-legacy.zip` | `oixcloud-external-proxy-program-legacy` |
+| macOS 14+ · Apple 芯片 | `oixcloud-helper-arm64.zip` | `oixcloud-external-proxy-program-arm64` |
+| macOS 14+ · Intel | `oixcloud-helper-amd64.zip` | `oixcloud-external-proxy-program-amd64` |
+
+在下载目录运行 `shasum -a 256 oixcloud-helper-arm64.zip`，将文件名换成实际下载的文件，与同一发行页 `SHA256SUMS` 中对应的摘要核对，**仅在一致时继续**
+
+- 应用用户解压 ZIP，替换原来的 `oixCloud Helper.app` 并重新打开
+- 只用独立命令时，替换原命令并保留文件名和执行权限，按原方式启动
+
+#### 使用 Homebrew
+
+在终端依次执行 `brew update` 和 `brew upgrade oixcloud-external-proxy-program`，使用 Homebrew 服务时再执行 `brew services restart oixcloud-external-proxy-program`，手动启动时按原方式重新打开即可，无需运行启动器
+
+#### 升级后检查
+
+- 右键点按菜单栏图标，在「工具」中确认版本为 v0.1.7 或更高，独立命令用户可加 `--version` 查看
+- 令牌只保存在旧钥匙串时，请用原账户[重新登录](configuration.md#账户配置)，核对团队席位、节点和端口，映射端口变化时请重新「接入 Surge」
+
+### 首次打开被拦截
+
+Helper 使用项目自签名证书，未经 Apple 公证，请先看清警告中的文件名和原因
+
+**提示「已损坏」「将损坏你的电脑」、检测到恶意软件或签名、清单、摘要校验失败时，请停止操作，不要强行打开**，保留原安装，从官方渠道重新下载，若仍然报错，请反馈文件名、版本和警告原文
+
+仅当 macOS 提示「无法验证开发者」或「Apple 无法检查是否包含恶意软件」时，按以下步骤处理
+
+1. 确认文件来自[本仓库的启动器 ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip) 或[官方发行页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)，且未经修改，来源不明请勿打开
+   - 手动下载的发行文件请先[核对摘要](#手动安装应用或独立命令)，启动器 ZIP 不在发行校验表中
+2. 双击 `启动 oixCloud.command` 或 `oixCloud Helper.app`，关闭警告，在一小时内打开相应设置
+   - **macOS 13 及以上**　「系统设置 › 隐私与安全性」，向下滚动到「安全性」
+   - **macOS 12**　「系统偏好设置 › 安全性与隐私 › 通用」
+3. 核对文件名，只对刚确认过的文件点「仍要打开」，按提示验证身份，再点「打开」
+
+若没有「仍要打开」，再次尝试打开文件后立即查看设置，受管理的 Mac 可能需要联系管理员
+
+无需安装根证书、关闭 Gatekeeper 或移除隔离标记，详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)
 
 如果仅缺少执行权限，确认脚本来源后在解压目录运行 `chmod +x "启动 oixCloud.command"`，再双击启动，若提示安装目录不可写，请检查 `~/.local/bin` 的权限，不要用管理员身份运行整个脚本
 
@@ -86,6 +142,8 @@ launchctl print "gui/$(id -u)/com.oixcloud.external-proxy-program.tray" | awk '/
 如果日志显示路径不可写，检查 `~/Library/Logs/oixcloud/` 及其中 `com.oixcloud.external-proxy-program.tray.log` 的权限；不要通过 `sudo` 运行整个启动脚本
 
 ### 更新失败
+
+v0.1.6 或更早版本请先[从旧版迁移](#从旧版迁移)，以下步骤适用于 v0.1.7 及更高版本
 
 更新器校验同一版本的 `SHA256SUMS` 和 `SHA256SUMS.sig`、文件摘要、固定签名证书及版本号
 
@@ -232,6 +290,7 @@ From v0.0.61, local Surge profiles reuse the last valid remote template to avoid
 
 | Symptom | Action |
 |---|---|
+| Cannot update or open Helper | [Migrate from older versions](#migrating-from-older-versions) · [First launch blocked](#if-macos-blocks-the-first-launch) |
 | No menu bar icon | Run `oixcloud-external-proxy-program --tray` in a local graphical session and check whether the menu bar hid the icon |
 | Logged out | Open "Sign in…" and use an Access Token, email/password, or Google sign-in when offered |
 | No traffic in Surge | Confirm the profile is connected, a node is selected, and `Set as System Proxy` is enabled |
@@ -261,9 +320,62 @@ On the website, open Access Token Management and set the current token's Subscri
 
 An unbound token cannot automatically create a client subscription. A bound token can edit its subscription without signing out. If the message says your plan does not support node filters, check your plan in the user center
 
-### Apple cannot verify the launcher or permission is denied
+### Migrating from older versions
 
-The launcher preserves macOS quarantine flags. If macOS cannot verify `启动 oixCloud.command`, stop and check the instructions on the [official release page](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest).
+Helper for macOS switched to a self-signed certificate in v0.1.7. The updater and launcher from v0.1.6 or earlier cannot verify it. Connect to the internet and upgrade once using your original installation method.
+
+Right-click the menu bar icon and choose “Quit oixCloud Helper”. **Do not choose “Sign out”.** Signing out clears automatic port assignments. Keep your configuration, device ID and data directory. Keep the same path for custom configuration files.
+
+#### Using the launcher
+
+1. [Download a fresh launcher ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip) and extract it. Double-click `启动 oixCloud.command` in the new folder. Select your usual mode, 常驻启动 (persistent) or 临时启动 (temporary).
+2. If the old signed app is detected, choose “备份并继续” (Back up and continue) to move it to a backup folder in `~/Applications`. Choosing “保留旧应用” (Keep old app) starts only the new command. Run the new launcher again later to finish migrating.
+3. The command installs the full app on its first successful update check. If Tools shows “Installed … — click to restart”, click it to finish switching.
+
+The launcher installs in `~/.local/bin` by default. If Surge or a script still points to `/usr/local/bin`, follow [Manual installation](configuration.md#manual-installation) to update that path.
+
+#### Manually installed app or standalone command
+
+Check your system and chip in Apple menu > About This Mac. Choose the matching file from the [latest release](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest).
+
+| System and chip | App ZIP | Standalone command |
+|---|---|---|
+| macOS 12–13 | `oixcloud-helper-legacy.zip` | `oixcloud-external-proxy-program-legacy` |
+| macOS 14+ · Apple silicon | `oixcloud-helper-arm64.zip` | `oixcloud-external-proxy-program-arm64` |
+| macOS 14+ · Intel | `oixcloud-helper-amd64.zip` | `oixcloud-external-proxy-program-amd64` |
+
+Run `shasum -a 256 oixcloud-helper-arm64.zip` in the download folder using the actual filename. Compare the result with the entry in `SHA256SUMS` from the same release. **Continue only if they match.**
+
+- For the app, extract the ZIP, replace the original `oixCloud Helper.app` and reopen it.
+- For the standalone command, replace the executable, keeping its name and execute permissions. Start it as usual.
+
+#### Using Homebrew
+
+Run `brew update`, then `brew upgrade oixcloud-external-proxy-program`. If you use Homebrew services, run `brew services restart oixcloud-external-proxy-program`. Otherwise reopen Helper as usual. You do not need the launcher.
+
+#### After upgrading
+
+- Right-click the menu bar icon and check that Tools shows v0.1.7 or later. For standalone commands, use `--version`.
+- If your token was stored only in the old Keychain, [sign in again](configuration.md#account-configuration) with the same account. Check your team seat, nodes and ports. If the mapped ports changed, choose “Apply in Surge” again.
+
+### If macOS blocks the first launch
+
+Helper is self-signed and has not been notarized by Apple. Check the filename and the reason in the alert.
+
+**Stop if macOS says the file is damaged, will damage your computer or contains malware, or if a signature, manifest or checksum check fails. Do not force the file open.** Keep your existing installation and download a fresh copy from the official source. If the warning persists, report the filename, version and exact warning.
+
+Use these steps only if macOS cannot verify the developer or Apple cannot check the file for malicious software.
+
+1. Confirm that the file came from [this repository’s launcher ZIP](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip) or the [official release page](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest) and has not been modified. Do not open it if you are unsure.
+   - [Verify the checksum](#manually-installed-app-or-standalone-command) for manually downloaded release files. The launcher ZIP is not listed in the release checksums.
+2. Double-click `启动 oixCloud.command` or `oixCloud Helper.app`, dismiss the alert and open the appropriate settings within an hour.
+   - **macOS 13 or later** — Go to System Settings > Privacy & Security and scroll down to Security.
+   - **macOS 12** — Go to System Preferences > Security & Privacy > General.
+3. Check the filename. Click **Open Anyway** only for the file you verified. Authenticate if prompted, then click **Open**.
+
+If **Open Anyway** is missing, try opening the file again and check the settings immediately. On a managed Mac, contact your administrator if this option is restricted.
+
+Leave Gatekeeper and quarantine flags in place. No root certificate is required. See [Apple’s guidance](https://support.apple.com/en-us/102445).
 
 If only the executable permission is missing, confirm the source and run `chmod +x "启动 oixCloud.command"` in the extracted folder, then double-click the launcher. If it cannot write to the install directory, check permissions on `~/.local/bin`. Do not run the entire launcher as an administrator.
 
@@ -296,6 +408,8 @@ launchctl print "gui/$(id -u)/com.oixcloud.external-proxy-program.tray" | awk '/
 For an unwritable log, inspect `~/Library/Logs/oixcloud/` and its `com.oixcloud.external-proxy-program.tray.log`. Do not run the entire launcher with `sudo`
 
 ### Update failure
+
+On v0.1.6 or earlier, [migrate first](#migrating-from-older-versions). The steps below apply to v0.1.7 and later.
 
 The updater checks the matching `SHA256SUMS` and `SHA256SUMS.sig`, file digest, pinned signing certificate and exact version. If verification fails, keep the existing installation, check the source and leave security settings unchanged.
 
