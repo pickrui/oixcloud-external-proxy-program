@@ -7,11 +7,19 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import urllib.request
 
 REPO = "pickrui/oixcloud-external-proxy-program"
+UPDATE_PUBLIC_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIAOh13ghnXewwMMfX+1gfFSC7iwtGaLEMc30XwBsvOPE"
+SIGNATURE_METHOD = """  def verify_helper_signature
+    requirement = 'identifier "oixcloud-external-proxy-program" and certificate leaf = H"0643EFD09D2F1ECF6FA24F835C2FF228CDFB51E2"'
+    system "/usr/bin/codesign", "--verify", "--strict", "--all-architectures",
+           "-R=#{requirement}", prefix/"oixCloud Helper.app"
+  end
+"""
 DEFAULT_FORMULA_PATH = Path(__file__).resolve().parents[1] / "Formula" / "oixcloud-external-proxy-program.rb"
 ASSETS = tuple(f"oixcloud-external-proxy-program-{arch}" for arch in ("arm64", "amd64", "legacy"))
 APP_ASSETS = tuple(f"oixcloud-helper-{arch}.zip" for arch in ("arm64", "amd64", "legacy"))
@@ -95,13 +103,13 @@ def release_assets(release_data: dict, repo: str) -> dict[str, dict]:
         if not isinstance(asset, dict):
             raise ValueError("Invalid release asset metadata")
         name = asset.get("name")
-        if name not in (*ASSETS, *APP_ASSETS, "SHA256SUMS"):
+        if name not in (*ASSETS, *APP_ASSETS, "SHA256SUMS", "SHA256SUMS.sig"):
             continue
         expected = f"https://github.com/{repo}/releases/download/{tag}/{name}"
         if name in assets or asset.get("browser_download_url") != expected:
             raise ValueError(f"Duplicate asset or unexpected download URL: {name}")
         assets[name] = asset
-    missing = set((*ASSETS, "SHA256SUMS")) - assets.keys()
+    missing = set((*ASSETS, "SHA256SUMS", "SHA256SUMS.sig")) - assets.keys()
     if missing:
         raise ValueError(f"Missing release assets: {', '.join(sorted(missing))}")
     if set(APP_ASSETS) & assets.keys() and not set(APP_ASSETS) <= assets.keys():
@@ -123,6 +131,19 @@ def fetch_sha256sums_from_release(release_data: dict, repo: str) -> dict[str, st
     assets = release_assets(release_data, repo)
     body = download(assets["SHA256SUMS"]["browser_download_url"], limit=64 * 1024)
     check_asset_digest(assets["SHA256SUMS"], hashlib.sha256(body).hexdigest())
+    proof = download(assets["SHA256SUMS.sig"]["browser_download_url"], limit=4096)
+    check_asset_digest(assets["SHA256SUMS.sig"], hashlib.sha256(proof).hexdigest())
+    tag = normalize_tag(release_data["tag_name"])
+    with tempfile.TemporaryDirectory() as directory:
+        signers = Path(directory) / "signers"
+        signature = Path(directory) / "SHA256SUMS.sig"
+        signers.write_text(f"helper ssh-ed25519 {UPDATE_PUBLIC_KEY}\n", encoding="ascii")
+        signature.write_bytes(proof)
+        result = subprocess.run(["/usr/bin/ssh-keygen", "-Y", "verify", "-I", "helper", "-n",
+                                 "oixcloud-helper/" + tag, "-f", str(signers), "-s", str(signature)],
+                                input=body, capture_output=True, timeout=10)
+        if result.returncode:
+            raise ValueError("Invalid update manifest signature")
     checksums = parse_sha256sums_content(body.decode("utf-8"))
     for name in (*ASSETS, *(name for name in APP_ASSETS if name in assets)):
         if name not in checksums:
@@ -163,6 +184,15 @@ def update_formula_text(content: str, new_version: str, arm64_sha: str,
             f'{m[1]}bin.install_symlink prefix/"oixCloud Helper.app/Contents/MacOS/oixcloud-helper" => "oixcloud-external-proxy-program"', content)
         if count not in (0, 3) or content.count('(prefix/"oixCloud Helper.app").install "Contents"') != 3:
             raise ValueError("Expected three app installation blocks")
+        if "def verify_helper_signature" not in content:
+            content = content.replace("  on_macos do\n", SIGNATURE_METHOD + "\n  on_macos do\n", 1)
+        if content.count(SIGNATURE_METHOD) != 1 or content.count("def verify_helper_signature") != 1:
+            raise ValueError("Unexpected formula code signature policy")
+        install = r'(?m)^([ \t]*)\(prefix/"oixCloud Helper\.app"\)\.install "Contents"$'
+        if not re.search(r'(?m)^[ \t]*verify_helper_signature$', content):
+            content = re.sub(install, lambda m: m[0] + "\n" + m[1] + "verify_helper_signature", content)
+        if len(re.findall(install + r'\n\1verify_helper_signature$', content)) != 3:
+            raise ValueError("Expected signature verification after every app installation")
         for standalone, app in zip(ASSETS, APP_ASSETS):
             content = content.replace('/' + standalone + '"', '/' + app + '"')
     for asset, sha256 in zip(APP_ASSETS if app_bundle else ASSETS, digests):
@@ -221,7 +251,7 @@ def main() -> int:
             write_atomically(args.formula, updated)
             print(f"Updated formula: {current_version} -> {target_version}")
         return 0
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

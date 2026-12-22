@@ -87,13 +87,15 @@ launchctl print "gui/$(id -u)/com.oixcloud.external-proxy-program.tray" | awk '/
 
 ### 更新失败
 
-更新器会校验 SHA-256、Developer ID 和版本号
+更新器校验同一版本的 `SHA256SUMS` 和 `SHA256SUMS.sig`、文件摘要、固定签名证书及版本号
+
+校验失败请保留原安装，检查下载来源，勿更改系统安全设置
 
 安装复验失败时会自动恢复旧版本
 
 启动器或手动安装的版本可重新运行 `启动 oixCloud.command`，或选择菜单栏「工具 › 检查更新」；Homebrew 安装请使用「工具 › 通过 Homebrew 更新…」中的命令，详见 [Homebrew 安装](configuration.md#homebrew-安装)
 
-若 GitHub API 匿名配额耗尽或 API 暂不可用，当前启动脚本会改从官方发布页读取稳定版本，并下载同一版本的 `SHA256SUMS`；二进制仍需通过摘要、Developer ID 和版本号校验，不需要在脚本中填写 GitHub Token
+若 GitHub API 匿名配额耗尽或 API 暂不可用，当前启动脚本会改从官方发布页读取稳定版本，并下载同一版本的 `SHA256SUMS`；二进制仍需通过摘要、固定证书和版本号校验，不需要在脚本中填写 GitHub Token
 
 发布页或校验清单也无法获取时，脚本保留原有本地缓存/已安装命令的回退行为；首次安装且没有本地程序时会明确失败
 
@@ -295,13 +297,13 @@ For an unwritable log, inspect `~/Library/Logs/oixcloud/` and its `com.oixcloud.
 
 ### Update failure
 
-The updater verifies SHA-256, the Developer ID, and the exact version
+The updater checks the matching `SHA256SUMS` and `SHA256SUMS.sig`, file digest, pinned signing certificate and exact version. If verification fails, keep the existing installation, check the source and leave security settings unchanged.
 
 A failed post-install check automatically restores the previous version
 
 For launcher/manual installations, run `启动 oixCloud.command` again or choose "Tools > Check for updates". For Homebrew installations, follow "Tools > Update with Homebrew…"; see [Homebrew installation](configuration.md#homebrew-installation)
 
-If the GitHub API is rate-limited or unavailable, the current launcher reads the stable tag from the official release page and downloads that tag's `SHA256SUMS`. The binary must still pass checksum, Developer ID, and exact-version verification; no GitHub token is needed in the launcher
+If the GitHub API is rate-limited or unavailable, the current launcher reads the stable tag from the official release page and downloads that tag's `SHA256SUMS`. The binary must still pass checksum, pinned certificate, and exact-version verification; no GitHub token is needed in the launcher
 
 If the release page or checksum manifest is also unavailable, the existing local-cache/installed-command fallback remains. A first installation without a local binary fails explicitly
 

@@ -35,8 +35,9 @@ INSTALL_PATH="${HOME}/.local/bin/oixcloud-external-proxy-program"
 if [[ "${OIX_INSTALL_SCOPE:-user}" == system ]]; then
   INSTALL_PATH="$SYSTEM_INSTALL_PATH"
 fi
-# 发布二进制应由该 Team ID 的 Developer ID 证书签名（发布方固定）
-EXPECTED_TEAM_ID="A2GYGN77SN"
+# 只固定发布证书与清单签名公钥，不修改系统信任
+SIGNING_CERTIFICATE="0643EFD09D2F1ECF6FA24F835C2FF228CDFB51E2"
+UPDATE_PUBLIC_KEY="AAAAC3NzaC1lZDI1NTE5AAAAIAOh13ghnXewwMMfX+1gfFSC7iwtGaLEMc30XwBsvOPE"
 MAX_DOWNLOAD_BYTES=$((64 * 1024 * 1024))
 TAG_FILE="${SCRIPT_DIR}/.oixcloud-external-proxy-program.version"
 LOG_FILE="${SCRIPT_DIR}/oixcloud-external-proxy-program.log"
@@ -61,6 +62,7 @@ log() {
 fetch_latest_release() {
   local release_json="$1"
   /usr/bin/curl --http1.1 -4 -L --fail --silent \
+    --proto '=https' --proto-redir '=https' --max-redirs 5 \
     --retry 1 --retry-max-time 40 --connect-timeout 10 --max-time 30 \
     --max-filesize 1048576 \
     --header "Accept: application/vnd.github+json" \
@@ -69,7 +71,7 @@ fetch_latest_release() {
 }
 
 fetch_release_asset_info_without_api() {
-  local release_url release_prefix latest_tag checksum_file expected_digest
+  local release_url release_prefix latest_tag
   release_prefix="https://github.com/${REPO}/releases/tag/"
   release_url="$(/usr/bin/curl --http1.1 -4 -L --fail --silent --head \
     --proto '=https' --proto-redir '=https' --max-redirs 5 \
@@ -80,16 +82,26 @@ fetch_release_asset_info_without_api() {
   latest_tag="${release_url#${release_prefix}}"
   is_valid_release_tag "$latest_tag" || return 1
 
-  checksum_file="$(/usr/bin/mktemp "${TMPDIR:-/tmp}/oixcloud-checksums.XXXXXX")" || return 1
+  printf '%s\n' "$latest_tag" "https://github.com/${REPO}/releases/download/${latest_tag}/${ASSET_NAME}"
+}
+
+signed_release_digest() {
+  local latest_tag="$1" tmp name
+  tmp="$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/oixcloud-checksums.XXXXXX")" || return 1
   {
-    /usr/bin/curl --http1.1 -4 -L --fail --silent \
-      --proto '=https' --proto-redir '=https' --max-redirs 5 \
-      --retry 1 --retry-max-time 40 --connect-timeout 10 --max-time 30 \
-      --max-filesize 1048576 --output "$checksum_file" \
-      "https://github.com/${REPO}/releases/download/${latest_tag}/SHA256SUMS" || return 1
+    for name in SHA256SUMS SHA256SUMS.sig; do
+      /usr/bin/curl --http1.1 -4 -L --fail --silent \
+        --proto '=https' --proto-redir '=https' --max-redirs 5 \
+        --retry 1 --retry-max-time 40 --connect-timeout 10 --max-time 30 \
+        --max-filesize 65536 --output "$tmp/$name" \
+        "https://github.com/${REPO}/releases/download/${latest_tag}/$name" || return 1
+    done
+    printf 'helper ssh-ed25519 %s\n' "$UPDATE_PUBLIC_KEY" > "$tmp/signers" || return 1
+    /usr/bin/ssh-keygen -Y verify -I helper -n "oixcloud-helper/$latest_tag" \
+      -f "$tmp/signers" -s "$tmp/SHA256SUMS.sig" < "$tmp/SHA256SUMS" >/dev/null 2>&1 || return 1
     # Exactly one checksum for this asset is required. Keep the tag pinned
     # for both the manifest and binary even if a new latest release appears.
-    expected_digest="$(/usr/bin/awk -v asset="$ASSET_NAME" '
+    /usr/bin/awk -v asset="$ASSET_NAME" '
       $2 == asset || $2 == "*" asset {
         count++
         if (NF != 2 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/) invalid = 1
@@ -99,12 +111,10 @@ fetch_release_asset_info_without_api() {
         if (count != 1 || invalid) exit 1
         print "sha256:" digest
       }
-    ' "$checksum_file")" || return 1
-    printf '%s\n' "$latest_tag" \
-      "https://github.com/${REPO}/releases/download/${latest_tag}/${ASSET_NAME}" \
-      "$expected_digest"
+    ' "$tmp/SHA256SUMS" || return 1
   } always {
-    /bin/rm -f -- "$checksum_file"
+    /bin/rm -f -- "$tmp/SHA256SUMS" "$tmp/SHA256SUMS.sig" "$tmp/signers"
+    /bin/rmdir "$tmp"
   }
 }
 
@@ -121,7 +131,9 @@ extract_asset_info() {
     -e '  if (release.draft === true || release.prerelease === true) return "invalid:不是正式发布版本";' \
     -e '  if (typeof tag !== "string" || !/^v[0-9]+(?:\.[0-9]+){1,2}$/.test(tag) || /[\r\n]/.test(tag)) return "invalid:发布版本号格式无效";' \
     -e '  if (!Array.isArray(release.assets)) return "invalid:发布文件列表无效";' \
-    -e '  const asset = release.assets.find(a => a && a.name === name);' \
+    -e '  const matches = release.assets.filter(a => a && a.name === name);' \
+    -e '  if (matches.length > 1) return "invalid:发布文件重名";' \
+    -e '  const asset = matches[0];' \
     -e '  if (!asset) return "invalid:未找到发布文件：" + name;' \
     -e '  const url = "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/" + tag + "/" + name;' \
     -e '  if (asset.browser_download_url !== url) return "invalid:发布文件地址无效";' \
@@ -143,11 +155,11 @@ matches_digest() {
   [[ "$(file_sha256 "$path")" == "${expected_digest#sha256:}" ]]
 }
 
-# 校验 Developer ID 代码签名，并确认 Team ID 与发布方一致
+# 校验证书叶指纹与命令标识，旧版签名仅用于提示备份
 verify_signature() {
   local path="$1"
   /usr/bin/codesign --verify --strict --all-architectures \
-    -R="anchor apple generic and certificate leaf[subject.OU] = \"$EXPECTED_TEAM_ID\" and identifier \"oixcloud-external-proxy-program\"" \
+    -R="certificate leaf = H\"$SIGNING_CERTIFICATE\" and identifier \"oixcloud-external-proxy-program\"" \
     "$path" >/dev/null 2>&1
 }
 
@@ -166,9 +178,7 @@ verify_release_binary() {
   local expected_tag="$3"
   [[ -x "$path" ]] || return 1
   is_valid_release_tag "$expected_tag" || return 1
-  if [[ "$expected_digest" == sha256:* ]]; then
-    matches_digest "$path" "$expected_digest" || return 1
-  fi
+  matches_digest "$path" "$expected_digest" || return 1
   verify_signature "$path" || return 1
   [[ "$("$path" --version 2>/dev/null)" == "oixcloud-external-proxy-program ${expected_tag}" ]]
 }
@@ -232,6 +242,7 @@ download_and_install() {
 
   log "正在下载 ${ASSET_NAME} ${latest_tag}..."
   if ! /usr/bin/curl --http1.1 -4 -L --fail --silent \
+      --proto '=https' --proto-redir '=https' --max-redirs 5 \
       --retry 3 --connect-timeout 20 --max-time 300 \
       --max-filesize "$MAX_DOWNLOAD_BYTES" \
       --output "$temp_bin" \
@@ -304,6 +315,14 @@ ensure_installed_command() {
 ensure_offline_command() {
   local cached_tag cached_digest candidate
 
+  # 换签前的缓存可能已经失效，仍可使用验签通过的用户命令或旧系统命令
+  for candidate in "$INSTALL_PATH" "$SYSTEM_INSTALL_PATH"; do
+    [[ -x "$candidate" ]] && verify_signature "$candidate" || continue
+    INSTALL_PATH="$candidate"
+    log "正在使用已安装命令：${INSTALL_PATH}"
+    return 0
+  done
+
   for candidate in "$PROGRAM_PATH" "$ASSET_PATH"; do
     [[ -x "$candidate" ]] && verify_signature "$candidate" || continue
     cached_tag="$("$candidate" --version 2>/dev/null | /usr/bin/awk '{print $NF}')"
@@ -314,13 +333,6 @@ ensure_offline_command() {
     return $?
   done
 
-  # 换签前的缓存可能已经失效，仍可使用验签通过的用户命令或旧系统命令
-  for candidate in "$INSTALL_PATH" "$SYSTEM_INSTALL_PATH"; do
-    [[ -x "$candidate" ]] && verify_signature "$candidate" || continue
-    INSTALL_PATH="$candidate"
-    log "正在使用已安装命令：${INSTALL_PATH}"
-    return 0
-  done
   log "没有可用的本地缓存或已安装命令"
   return 1
 }
@@ -366,10 +378,36 @@ update_if_needed() {
     return 2
   fi
 
+  # Reject a replayed older release before changing the cache or the installed command.
+  if [[ -x "$INSTALL_PATH" ]] && verify_signature "$INSTALL_PATH"; then
+    local installed_tag version_output
+    if ! version_output="$("$INSTALL_PATH" --version 2>/dev/null)" ||
+        [[ "$version_output" != "oixcloud-external-proxy-program "* ]]; then
+      log "无法读取已安装版本，已保留现有命令"
+      return 2
+    fi
+    installed_tag="${version_output#oixcloud-external-proxy-program }"
+    if ! is_valid_release_tag "$installed_tag"; then
+      log "无法识别已安装版本，已保留现有命令"
+      return 2
+    fi
+    autoload -Uz is-at-least
+    if ! is-at-least "${installed_tag#v}" "${latest_tag#v}"; then
+      log "已安装较新版本，已保留现有命令"
+      return 0
+    fi
+  fi
+  local signed_digest
+  if ! signed_digest="$(signed_release_digest "$latest_tag")" ||
+      [[ -z "$signed_digest" || ( -n "$expected_digest" && "$expected_digest" != "$signed_digest" ) ]]; then
+    log "无法验证更新清单或摘要不一致，已停止更新"
+    return 2
+  fi
+  expected_digest="$signed_digest"
   local_tag=""
   [[ -f "$TAG_FILE" ]] && local_tag="$(cat "$TAG_FILE" 2>/dev/null || true)"
 
-  if [[ -x "$PROGRAM_PATH" && "$expected_digest" == sha256:* ]]; then
+  if [[ -x "$PROGRAM_PATH" ]]; then
     local_sha="$(file_sha256 "$PROGRAM_PATH")"
     expected_sha="${expected_digest#sha256:}"
     if [[ "$local_sha" == "$expected_sha" ]]; then
@@ -378,10 +416,6 @@ update_if_needed() {
       ensure_installed_command "$expected_digest" "$latest_tag"
       return $?
     fi
-  elif [[ -x "$PROGRAM_PATH" && "$local_tag" == "$latest_tag" ]]; then
-    log "本地发布程序已是最新版本：${latest_tag}"
-    ensure_installed_command "$expected_digest" "$latest_tag"
-    return $?
   fi
 
   download_and_install "$download_url" "$expected_digest" "$latest_tag" || return 1
@@ -621,7 +655,8 @@ offer_app_backup() {
   # 旧签名信息只用于识别备份对象，绝不启动旧应用
   details="$(/usr/bin/codesign -dv "$app" 2>&1)" || return 0
   [[ "$details" == *$'\nIdentifier=oixcloud-external-proxy-program\n'* &&
-     "$details"$'\n' == *$'\nTeamIdentifier=WJHBZFHR7D\n'* ]] || return 0
+     ( "$details"$'\n' == *$'\nTeamIdentifier=WJHBZFHR7D\n'* ||
+       "$details"$'\n' == *$'\nTeamIdentifier=A2GYGN77SN\n'* ) ]] || return 0
   confirm_app_backup || return 0
   backup="$(/usr/bin/mktemp -d "${app}.backup.XXXXXX")" || return 1
   if ! /bin/mv "$app" "$backup/oixCloud Helper.app.disabled"; then

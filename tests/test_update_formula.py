@@ -98,6 +98,11 @@ end
             "2222222222222222222222222222222222222222222222222222222222222222",
             "3333333333333333333333333333333333333333333333333333333333333333",
         )
+        app = update_formula_text(sample_formula, "0.0.31", "1" * 64, "2" * 64, "3" * 64, app_bundle=True)
+        self.assertEqual(app.count("def verify_helper_signature"), 1)
+        self.assertEqual(len(re.findall(r"(?m)^ +verify_helper_signature$", app)), 3)
+        self.assertIn("certificate leaf", app)
+        self.assertEqual(app, update_formula_text(app, "0.0.31", "1" * 64, "2" * 64, "3" * 64, app_bundle=True))
         self.assertIn('version "0.0.31"', updated)
         self.assertNotIn('revision 1', updated)
         same_version = update_formula_text(sample_formula, "v0.0.30", "1" * 64, "2" * 64, "3" * 64)
@@ -135,6 +140,33 @@ class ReleaseValidationTest(unittest.TestCase):
                        "browser_download_url": f"https://github.com/{update_formula.REPO}/releases/download/{tag}/SHA256SUMS"})
         return {"tag_name": tag, "draft": False, "prerelease": False, "assets": assets}, text
 
+    @contextlib.contextmanager
+    def signed_download(self, release, body, *, sign_tag=None):
+        with tempfile.TemporaryDirectory() as directory:
+            key = Path(directory) / "fixture"
+            subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture",
+                            "-f", str(key)], check=True)
+            public = key.with_suffix(".pub").read_text().split()[1]
+            tag = release["tag_name"]
+            proof = subprocess.run(["/usr/bin/ssh-keygen", "-Y", "sign", "-f", str(key),
+                                    "-n", "oixcloud-helper/" + (sign_tag or tag)],
+                                   input=body, check=True, capture_output=True).stdout
+            release["assets"].append({
+                "name": "SHA256SUMS.sig", "digest": "sha256:" + hashlib.sha256(proof).hexdigest(),
+                "browser_download_url": f"https://github.com/{update_formula.REPO}/releases/download/{tag}/SHA256SUMS.sig"})
+            def fetch(url, **kwargs):
+                return proof if url.endswith(".sig") else body
+            with patch.object(update_formula, "UPDATE_PUBLIC_KEY", public, create=True), \
+                 patch.object(update_formula, "download", side_effect=fetch):
+                yield
+
+    def test_missing_or_wrong_version_signature_is_never_accepted(self):
+        release, body = self.release(app_bundle=True)
+        with patch.object(update_formula, "download", return_value=body), self.assertRaises(ValueError):
+            update_formula.fetch_sha256sums_from_release(release, update_formula.REPO)
+        with self.signed_download(release, body, sign_tag="v1.0.0"), self.assertRaises(ValueError):
+            update_formula.fetch_sha256sums_from_release(release, update_formula.REPO)
+
     def test_app_release_switches_formula_without_changing_commands_or_services(self):
         release, _ = self.release()
         for name in update_formula.APP_ASSETS:
@@ -144,7 +176,7 @@ class ReleaseValidationTest(unittest.TestCase):
         body = "".join(f"{asset['digest'][7:]}  {asset['name']}\n" for asset in release["assets"]
                        if asset is not manifest).encode()
         manifest["digest"] = "sha256:" + hashlib.sha256(body).hexdigest()
-        with patch.object(update_formula, "download", return_value=body):
+        with self.signed_download(release, body):
             checksums = update_formula.fetch_sha256sums_from_release(release, update_formula.REPO)
         self.assertTrue(set(update_formula.APP_ASSETS) <= checksums.keys())
         formula = update_formula.DEFAULT_FORMULA_PATH.read_text()
@@ -213,12 +245,12 @@ class ReleaseValidationTest(unittest.TestCase):
 
     def test_validates_manifest_and_all_binary_digests(self):
         release, body = self.release()
-        with patch.object(update_formula, "download", return_value=body):
+        with self.signed_download(release, body):
             self.assertEqual(len(update_formula.fetch_sha256sums_from_release(release, update_formula.REPO)), 3)
         for index in range(4):
             release, body = self.release()
             release["assets"][index]["digest"] = "sha256:" + "f" * 64
-            with self.subTest(index=index), patch.object(update_formula, "download", return_value=body):
+            with self.subTest(index=index), self.signed_download(release, body):
                 with self.assertRaises(ValueError):
                     update_formula.fetch_sha256sums_from_release(release, update_formula.REPO)
 
@@ -251,11 +283,12 @@ class ReleaseValidationTest(unittest.TestCase):
             formula = Path(directory) / "formula.rb"
             original = update_formula.DEFAULT_FORMULA_PATH.read_text()
             formula.write_text(original)
-            release, body = self.release(self.upgrade_tag(), app_bundle="oixcloud-helper-legacy.zip" in original)
             for check, fail in [(True, False), (False, True)]:
                 argv = ["update_formula.py", "--formula", str(formula)] + (["--check"] if check else [])
+                release, body = self.release(self.upgrade_tag(), app_bundle="oixcloud-helper-legacy.zip" in original)
+                response = patch.object(update_formula, "download", side_effect=OSError("unavailable")) if fail else self.signed_download(release, body)
                 with patch.object(sys, "argv", argv), patch.object(update_formula, "fetch_release_metadata", return_value=release), \
-                     patch.object(update_formula, "download", side_effect=OSError("unavailable") if fail else None, return_value=body), \
+                     response, \
                      contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(update_formula.main(), 1 if fail else 0)
                 self.assertEqual(formula.read_text(), original)

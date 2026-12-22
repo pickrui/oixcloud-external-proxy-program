@@ -99,9 +99,9 @@ OIX_INSTALL_SCOPE=system zsh "./启动 oixCloud.command"
 
 获取节点时，助手会自动登记当前设备，用邮箱密码登录时，助手会保存换取的令牌，密码仅用于登录
 
-macOS 保存配置时优先把访问令牌移入登录钥匙串，并在文件中保留 `accessTokenInKeychain` 标记；若钥匙串写入或读回失败，令牌仍保存在权限为 `0600` 的配置文件中；手写的 `accessToken` 优先使用
+macOS 新版将登录令牌和设备密钥保存在 `~/Library/Application Support/oixCloud Helper/Credentials`，目录权限为 `0700`，文件权限为 `0600`，同一用户下的其他进程也可能读取，请勿分享或同步该目录
 
-节点缓存密钥同样优先使用登录钥匙串，不可用时回退到权限为 `0600` 的本地密钥文件；Linux 容器继续使用配置文件保存令牌，身份密钥与节点缓存保存在持久卷
+登录按配置文件的实际路径区分，保存后配置只保留 `accessTokenStored` 标记，手写的 `accessToken` 优先使用，首次从旧版迁移可能需要重新登录，旧钥匙串项保留，Linux 容器继续使用原配置和持久卷
 
 ### 商店和充值
 
@@ -416,9 +416,9 @@ Minimal configuration:
 
 Helper registers this device automatically when it loads nodes. When you sign in with your email and password, Helper saves the resulting token and discards the password.
 
-On macOS, saving the configuration prefers the login keychain and leaves an `accessTokenInKeychain` marker in the file. If writing or reading back the keychain token fails, the token stays in the `0600` configuration file. A manually supplied `accessToken` takes precedence
+On macOS, new sign-ins and device keys are stored in `~/Library/Application Support/oixCloud Helper/Credentials` with directory mode `0700` and file mode `0600`. Other processes running as your user may read these files. Do not share or sync this directory.
 
-Node-cache keys also prefer the login keychain, falling back to a `0600` local key file when unavailable. Linux containers keep the token in the configuration file and identity keys and node cache in the persistent volume
+Sign-ins are separate for each resolved configuration path. The saved config contains an `accessTokenStored` marker. A manually supplied `accessToken` takes precedence. You may need to sign in again when moving from a previous build. Existing keychain items are preserved. Linux container storage is unchanged.
 
 ### Store and top-ups
 

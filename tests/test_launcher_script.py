@@ -60,7 +60,9 @@ class LauncherScriptTest(unittest.TestCase):
         for team, consent, symlink, prompted, moved in [
             ("WJHBZFHR7D", True, False, True, True),
             ("WJHBZFHR7D", False, False, True, False),
-            ("A2GYGN77SN", True, False, False, False),
+            ("A2GYGN77SN", True, False, True, True),
+            ("A2GYGN77SN", False, False, True, False),
+            ("unrelated", True, False, False, False),
             ("WJHBZFHR7D", True, True, False, False),
         ]:
             with self.subTest(team=team, consent=consent, symlink=symlink), tempfile.TemporaryDirectory() as directory:
@@ -458,7 +460,7 @@ elif command == "print":
         result, urls = self.run_release_fixture()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("download:https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.31/oixcloud-external-proxy-program-arm64 sha256:" + "a" * 64 + " v0.0.31", result.stdout)
-        self.assertEqual(urls[-1], "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.31/SHA256SUMS")
+        self.assertEqual([url.split("/")[-1] for url in urls[-2:]], ["SHA256SUMS", "SHA256SUMS.sig"])
 
     @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
     def test_fallback_rejects_invalid_missing_or_duplicate_checksum(self):
@@ -496,7 +498,7 @@ elif command == "print":
                 result, urls = self.run_release_fixture(api_body=body)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn("/releases/download/v0.0.31/oixcloud-external-proxy-program-arm64 sha256:" + "a" * 64 + " v0.0.31", result.stdout)
-                self.assertEqual(urls[-1], "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.31/SHA256SUMS")
+                self.assertEqual([url.split("/")[-1] for url in urls[-2:]], ["SHA256SUMS", "SHA256SUMS.sig"])
                 self.assertNotIn("无法解析", result.stdout)
                 self.assertNotIn("execution error", result.stdout + result.stderr)
 
@@ -506,10 +508,18 @@ elif command == "print":
         url = f"https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v0.0.40/{asset}"
         body = json.dumps({"tag_name": "v0.0.40", "assets": [
             {"name": asset, "browser_download_url": url, "digest": "sha256:" + "b" * 64}]})
-        result, urls = self.run_release_fixture(api_body=body)
+        result, urls = self.run_release_fixture(api_body=body, manifest="b" * 64 + "  " + asset + "\n", sign_tag="v0.0.40")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(f"download:{url} sha256:{'b' * 64} v0.0.40", result.stdout)
-        self.assertEqual(urls, ["https://api.github.com/repos/pickrui/oixcloud-external-proxy-program/releases/latest"])
+        self.assertEqual(urls, ["https://api.github.com/repos/pickrui/oixcloud-external-proxy-program/releases/latest",
+                                url.rsplit("/", 1)[0] + "/SHA256SUMS", url.rsplit("/", 1)[0] + "/SHA256SUMS.sig"])
+        for tag in ["v0.0.40", "v0.0.39"]:
+            result, _ = self.run_release_fixture(api_body=body, sign_tag=tag)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("download:", result.stdout)
+        result, _ = self.run_release_fixture(sign_tag="v0.0.39")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("download:", result.stdout)
 
     @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
     def test_github_json_without_this_asset_is_final_and_says_why(self):
@@ -528,7 +538,18 @@ elif command == "print":
                 self.assertEqual(len(urls), 1)
                 self.assertNotIn("execution error", result.stdout + result.stderr)
 
-    def run_release_fixture(self, manifest=None, release_url=None, download_fails=False, api_body=None):
+    @unittest.skipUnless(sys.platform == "darwin", "Requires macOS launcher")
+    def test_installed_version_blocks_downgrades_and_unreadable_versions(self):
+        for version, status in (("v0.0.32", 0), ("invalid", 2), ("", 2)):
+            with self.subTest(version=version):
+                result, _ = self.run_release_fixture(installed=version)
+                self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                self.assertNotIn("download:", result.stdout)
+        updated, _ = self.run_release_fixture(installed="v0.0.9")
+        self.assertEqual(updated.returncode, 0, updated.stdout + updated.stderr)
+        self.assertIn("download:", updated.stdout)
+
+    def run_release_fixture(self, manifest=None, release_url=None, download_fails=False, api_body=None, sign_tag="v0.0.31", installed=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             calls = root / "urls"
@@ -536,6 +557,18 @@ elif command == "print":
                 manifest = "a" * 64 + "  oixcloud-external-proxy-program-arm64\n"
             if release_url is None:
                 release_url = "https://github.com/pickrui/oixcloud-external-proxy-program/releases/tag/v0.0.31"
+            if installed is not None:
+                command_file = root / "not-installed"
+                command_file.write_text("#!/bin/sh\n" + (
+                    f"echo oixcloud-external-proxy-program {installed}\n" if installed else "exit 1\n"))
+                command_file.chmod(0o755)
+            key = root / "fixture"
+            subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "fixture",
+                            "-f", str(key)], check=True)
+            public = key.with_suffix(".pub").read_text().split()[1]
+            proof = subprocess.run(["/usr/bin/ssh-keygen", "-Y", "sign", "-f", str(key), "-n",
+                                    "oixcloud-helper/" + sign_tag], input=manifest, text=True,
+                                   capture_output=True, check=True).stdout
             stub = root / "curl"
             stub.write_text("#!" + sys.executable + "\n" + f"""
 import pathlib, sys
@@ -549,6 +582,8 @@ if "api.github.com" in url:
     pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).write_text(body)
 elif url.endswith("/releases/latest"):
     print({release_url!r}, end="")
+elif url.endswith("/SHA256SUMS.sig"):
+    pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).write_text({proof!r})
 elif url.endswith("/SHA256SUMS"):
     output = sys.argv[sys.argv.index("--output") + 1]
     pathlib.Path(output).write_text({manifest!r})
@@ -561,6 +596,9 @@ else:
             command = f"""
               export OIX_LAUNCHER_SOURCE_ONLY=1
               source {self.shell_quote(str(source))}
+              UPDATE_PUBLIC_KEY="{public}"
+              INSTALL_PATH="$HOME/not-installed"
+              verify_signature() {{ [[ "$1" == "$INSTALL_PATH" ]]; }}
               ASSET_NAME=oixcloud-external-proxy-program-arm64
               PROGRAM_PATH={self.shell_quote(str(root / 'program'))}
               TAG_FILE={self.shell_quote(str(root / 'version'))}
@@ -570,7 +608,7 @@ else:
               update_if_needed
             """
             result = subprocess.run(["/bin/zsh", "-c", command], capture_output=True, text=True,
-                                    timeout=10, env={**os.environ, "OIX_LAUNCHER_SOURCE_ONLY": "1", "TMPDIR": str(root)})
+                                    timeout=10, env={**os.environ, "OIX_LAUNCHER_SOURCE_ONLY": "1", "TMPDIR": str(root), "HOME": str(root)})
             self.assertEqual(list(root.glob("oixcloud-release.*")), [])
             self.assertEqual(list(root.glob("oixcloud-checksums.*")), [])
             return result, calls.read_text().splitlines() if calls.exists() else []
