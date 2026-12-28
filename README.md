@@ -65,7 +65,7 @@ OpenSurge 可提供 Web GUI、mihomo TUN、DHCP/DNS、设备策略和流量观�
 
 - **启动器（含终端运行）**　[重新下载](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)并解压，双击新版 `启动 oixCloud.command`，选择原启动方式，按提示选「备份并继续」，旧应用将移入 `~/Applications` 下的备份文件夹，新命令会在检查更新时安装完整应用，请按提示重启
 - **直接安装应用或独立命令**　从[发布页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)下载对应应用 ZIP，解压后替换原应用，只用独立命令的用户请替换对应架构的命令文件
-- **[Homebrew](docs/configuration.md#homebrew-安装)**　从旧版升级到 v0.1.10 时，依次运行 `brew update` 和 `brew upgrade oixcloud-external-proxy-program`，再重启 Helper
+- **[Homebrew](docs/configuration.md#homebrew-安装)**　使用 v0.1.10 之前的版本时，依次运行 `brew update` 和 `brew upgrade oixcloud-external-proxy-program`，再重启 Helper
 - **后续更新**　右键点按菜单栏图标，选择「工具 › 检查更新」<br>从 v0.1.10 起，Homebrew 用户可点「立即更新」交给 Homebrew 安装<br>其他安装方式会校验清单签名、SHA-256、固定签名证书和版本号，安装校验失败时自动恢复旧版本，令牌存储方式见[账户配置](docs/configuration.md#账户配置)
 
 Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
@@ -164,7 +164,7 @@ See [OpenSurge integration and DHCP/DNS takeover](docs/opensurge.md#english) for
 
 - **Launcher (including Terminal)** [Download and extract the new launcher](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip). Double-click `启动 oixCloud.command`, select your usual mode and choose “备份并继续” (Back up and continue) if prompted. Your old app moves to a backup folder in `~/Applications`. The command installs the full app during its update check. Restart when prompted.
 - **Direct app or standalone installation** Download the matching [release](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest). Extract the app ZIP and replace the old app. If you only use the command, replace it with the new executable for your architecture.
-- **[Homebrew](docs/configuration.md#homebrew-installation)** To upgrade from an older version to v0.1.10, run `brew update`, then `brew upgrade oixcloud-external-proxy-program` and restart Helper.
+- **[Homebrew](docs/configuration.md#homebrew-installation)** To upgrade from a version earlier than v0.1.10, run `brew update`, then `brew upgrade oixcloud-external-proxy-program` and restart Helper.
 - **Future updates** Right-click the menu bar icon and choose "Tools > Check for updates". Starting with v0.1.10, Homebrew users can choose "Update now" to install through Homebrew. For other installations, the updater checks the signed manifest, SHA-256, pinned signing certificate and version, and restores the previous version if installation verification fails. See [Account configuration](docs/configuration.md#account-configuration) for token storage.
 
 Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update commands
