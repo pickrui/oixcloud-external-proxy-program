@@ -153,7 +153,7 @@ v0.1.6 或更早版本请先[从旧版迁移](#从旧版迁移)，以下步骤�
 
 安装复验失败时会自动恢复旧版本
 
-启动器或手动安装的版本可重新运行 `启动 oixCloud.command`，或选择菜单栏「工具 › 检查更新」；Homebrew 安装请使用「工具 › 通过 Homebrew 更新…」中的命令，详见 [Homebrew 安装](configuration.md#homebrew-安装)
+选择菜单栏「工具 › 检查更新」<br>通过启动器或手动安装的用户也可重新运行 `启动 oixCloud.command`<br>Homebrew 用户从 v0.1.10 起可点「立即更新」，使用旧版或菜单更新失败时，请按 [Homebrew 安装](configuration.md#homebrew-安装) 中的命令升级并重启
 
 若 GitHub API 匿名配额耗尽或 API 暂不可用，当前启动脚本会改从官方发布页读取稳定版本，并下载同一版本的 `SHA256SUMS`；二进制仍需通过摘要、固定证书和版本号校验，不需要在脚本中填写 GitHub Token
 
@@ -419,7 +419,7 @@ The updater checks the matching `SHA256SUMS` and `SHA256SUMS.sig`, file digest, 
 
 A failed post-install check automatically restores the previous version
 
-For launcher/manual installations, run `启动 oixCloud.command` again or choose "Tools > Check for updates". For Homebrew installations, follow "Tools > Update with Homebrew…"; see [Homebrew installation](configuration.md#homebrew-installation)
+Choose "Tools > Check for updates" in the menu bar. For launcher or manual installations, you can also run `启动 oixCloud.command` again.<br>For Homebrew installations, choose "Update now" in v0.1.10 or later. If you use an older Homebrew version of Helper or the menu update fails, follow the upgrade and restart commands in [Homebrew installation](configuration.md#homebrew-installation).
 
 If the GitHub API is rate-limited or unavailable, the current launcher reads the stable tag from the official release page and downloads that tag's `SHA256SUMS`. The binary must still pass checksum, pinned certificate, and exact-version verification; no GitHub token is needed in the launcher
 

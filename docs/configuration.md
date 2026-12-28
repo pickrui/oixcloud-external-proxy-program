@@ -45,7 +45,7 @@ brew services restart oixcloud-external-proxy-program
 
 命令是 `brew services`（复数）；它只管理 Homebrew 服务，不能重启手动运行或启动器安装的另一份程序
 
-v0.0.56 起，Homebrew 版本的更新与开机启动均由 Homebrew 管理，菜单栏会显示对应命令；不再通过内置更新器替换 Cellar 中的程序，也不再创建第二份独立启动项
+从 v0.1.10 起，右键点按菜单栏图标，选择「工具 › 检查更新」，手动检查会刷新 Homebrew 索引，也能发现版本号不变的配方修订<br>点「立即更新」后，Homebrew 会安装更新，Helper 校验安装路径、签名和版本后重启，登录或编辑配置时可稍后重启<br>开机启动仍由 Homebrew 管理，旧版请使用上面的命令升级
 
 首次改用 Homebrew 服务前，先退出手动启动的 Helper；如果曾用启动器安装常驻启动，先运行启动器并选择「卸载自动启动」，再运行 `brew services start`；已有冲突的排查步骤见 [Homebrew 重启没有生效](troubleshooting.md#homebrew-重启没有生效)
 
@@ -378,7 +378,7 @@ brew services restart oixcloud-external-proxy-program
 
 The command is `brew services` (plural). It manages the Homebrew service only, not another copy started manually or installed by the launcher
 
-Starting with v0.0.56, Homebrew owns updates and login startup for Homebrew installations. The menu shows the appropriate commands instead of replacing the binary in the Cellar or creating a second independent login item
+Starting with v0.1.10, right-click the menu bar icon and choose "Tools > Check for updates". A manual check refreshes the Homebrew index and detects formula revisions even when the version number stays the same. Choose "Update now" to install through Homebrew. Helper verifies the installation path, signature and version before restarting. You can defer the restart while signing in or editing settings. Homebrew still manages startup at login. For older versions, use the commands above.
 
 Before switching to the Homebrew service, quit any manually started Helper. If the launcher previously installed persistent startup, run it and choose Remove Autostart before `brew services start`. See [Homebrew restart has no effect](troubleshooting.md#homebrew-restart-has-no-effect) for existing conflicts
 
