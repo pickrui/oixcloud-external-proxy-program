@@ -23,7 +23,11 @@ brew install oixcloud-external-proxy-program
 
 安装后也可使用命令别名 `oixcloud-helper`
 
-使用 Homebrew 服务在后台运行菜单栏程序：
+**使用服务还是手动运行？** 首次使用服务前，先退出手动启动的 Helper，曾用启动器安装常驻启动的用户，请先在启动器中选择「卸载自动启动」
+
+服务使用默认配置路径，需要自定义配置时，改用 `oixcloud-helper --tray --config /绝对路径/config.json` 手动启动，避免同时运行两个实例
+
+使用默认配置时，用以下命令启动 Homebrew 服务
 
 ```bash
 brew services start oixcloud-external-proxy-program
@@ -35,21 +39,26 @@ brew services start oixcloud-external-proxy-program
 brew services stop oixcloud-external-proxy-program
 ```
 
-更新并重启 Homebrew 服务：
+#### 从菜单更新 Homebrew 版本
+
+1. 右键点按菜单栏图标，选择「工具 › 检查更新」<br>从 Helper v0.1.10 起，只有主动检查时才会刷新 Homebrew 索引，检查可发现版本号相同的配方修订
+2. 核对版本，点「立即更新」交给 Homebrew 安装，或选「稍后」，如果 Homebrew 已经装好新版，点「立即重启」即可<br>确认后请等待验证完成，安装期间不能取消
+3. Helper 会验证安装位置、签名和版本，空闲时会自动重启<br>若需等待，先完成登录或结算，保存固定端口和节点筛选修改，离开商店，再点「工具 › 已安装 v…，点击重启」
+4. 重启后在「工具」查看当前版本，并测试一个节点<br>原来使用服务的继续使用原启动项，手动运行的保留端口和配置路径<br>遇到[更新失败](troubleshooting.md#更新失败)或[重启后仍在运行旧版](troubleshooting.md#homebrew-重启没有生效)时，请先核对安装来源
+
+#### 从终端更新
+
+从早于 v0.1.10 的 Helper 升级，或需要在终端更新时，依次运行
 
 ```bash
 brew update
 brew upgrade oixcloud-external-proxy-program
-brew services restart oixcloud-external-proxy-program
 ```
 
-命令是 `brew services`（复数）；它只管理 Homebrew 服务，不能重启手动运行或启动器安装的另一份程序
+升级成功后，支持菜单更新的版本可重新「检查更新」并选「立即重启」，较早的版本按原启动方式重启
 
-从 v0.1.10 起，右键点按菜单栏图标，选择「工具 › 检查更新」，手动检查会刷新 Homebrew 索引，也能发现版本号不变的配方修订<br>点「立即更新」后，Homebrew 会安装更新，Helper 校验安装路径、签名和版本后重启，登录或编辑配置时可稍后重启<br>开机启动仍由 Homebrew 管理，旧版请使用上面的命令升级
-
-首次改用 Homebrew 服务前，先退出手动启动的 Helper；如果曾用启动器安装常驻启动，先运行启动器并选择「卸载自动启动」，再运行 `brew services start`；已有冲突的排查步骤见 [Homebrew 重启没有生效](troubleshooting.md#homebrew-重启没有生效)
-
-Homebrew 服务使用默认配置路径；自定义配置请使用 `oixcloud-external-proxy-program --tray --config /绝对路径/config.json` 手动启动，并在升级后退出再按原方式打开
+- **Homebrew 服务**　运行 `brew services restart oixcloud-external-proxy-program`
+- **手动启动**　退出 Helper，用原命令和配置路径重新打开，`brew services` 只管理 Homebrew 服务
 
 ### 手动安装
 
@@ -97,11 +106,13 @@ OIX_INSTALL_SCOPE=system zsh "./启动 oixCloud.command"
 { "accessToken": "你的 Access Token" }
 ```
 
-获取节点时，助手会自动登记当前设备，用邮箱密码登录时，助手会保存换取的令牌，密码仅用于登录
+获取节点时，Helper 会自动登记当前设备，在 macOS 登录窗口使用邮箱和密码登录后，Helper 保存换取的令牌
+
+Docker 的配置文件以只读方式挂载，Helper 不会把其中的密码改写成令牌
 
 macOS 新版将登录令牌和设备密钥保存在 `~/Library/Application Support/oixCloud Helper/Credentials`，目录权限为 `0700`，文件权限为 `0600`，同一用户下的其他进程也可能读取，请勿分享或同步该目录
 
-登录按配置文件的实际路径区分，保存后配置只保留 `accessTokenStored` 标记，手写的 `accessToken` 优先使用，首次从旧版迁移可能需要重新登录，旧钥匙串项保留，Linux 容器继续使用原配置和持久卷
+macOS 按配置文件的实际路径区分登录，保存的配置用 `accessTokenStored` 标记已存储的令牌，手写的 `accessToken` 优先<br>首次从旧版迁移可能需要重新登录，旧钥匙串项会保留
 
 ### 商店和充值
 
@@ -117,7 +128,7 @@ macOS 新版将登录令牌和设备密钥保存在 `~/Library/Application Suppo
 
 在「固定端口」保存并应用启用的监听后，Helper 只保留这些映射，请核对客户端使用的端口，必要时更新订阅或重新接入 Surge
 
-切回「自动映射」会停用并保留固定端口，之后可以重新启用
+「仅固定端口」下停用所有项目会显示「映射已停用」<br>在「设置 › 固定端口…」启用需要的监听，或切回「自动映射」，再点「保存并应用」，核对实际端口后重新接入 Surge 或导出配置<br>切回自动映射时会停用并保留固定项
 
 只编辑已停用的端口并保存，不会中断当前映射
 
@@ -133,12 +144,18 @@ macOS 新版将登录令牌和设备密钥保存在 `~/Library/Application Suppo
 
 ### 接入模式
 
+以下端口适用于 macOS 菜单栏模式
+
 | 模式 | 节点选择位置 | 本地端口 |
 |---|---|---|
 | `map`，默认 | Surge 策略组 | 从 `7200` 起，每个节点一个端口 |
 | `single` | 菜单栏「节点」 | 默认 `7100` |
 
 修改模式后重新点「客户端接入 › 接入 Surge」
+
+在命令行使用 `--single --serve` 时，指定 `teamMemberID` 或 `--team-member-id` 的根配置 `/` 使用端口映射，其余情况使用 Surge `external`
+
+`/list`、`/clash`、`/opensurge` 仍使用端口映射，单独提供一个代理监听请用 `--port`
 
 ```json
 {
@@ -270,6 +287,10 @@ Surge 参数说明：[外部策略列表](https://manual.nssurge.com/policy-grou
 ~/.config/oixcloud-external-proxy-program/custom.conf
 ```
 
+使用 UTF-8 编码，文件不得超过 4 MiB
+
+`--config` 不改变此路径，需要另选文件时用 `OIXCLOUD_CUSTOM_CONFIG` 指定，官方 Docker 镜像使用 `/config/custom.conf`
+
 裸行和 `[Rule]` 内容插入规则段顶部，其他段追加到对应段末尾：
 
 ```ini
@@ -290,14 +311,20 @@ DOMAIN-KEYWORD,tracker,REJECT
 
 默认仅监听 `127.0.0.1`
 
-菜单栏开启「允许局域网访问」和「局域网访问鉴权…」后，其他设备可使用：
+**切换前先记录固定端口的绑定地址**，开启或关闭「允许局域网访问」都会清除各项自定义绑定，包括已停用的固定监听
+
+先在「设置 › 局域网访问鉴权…」设置专用凭据，再开启「允许局域网访问」
+
+访问范围和鉴权变更在重启后生效，若提示「原监听设置仍在使用」，旧端口及鉴权仍有效，按[原启动方式重启](troubleshooting.md#重启菜单栏程序)后再核对
+
+仅在可信网络使用以下地址，不要分享含凭据的链接
 
 ```text
 http://用户名:密码@本机IP:6172/
 http://用户名:密码@本机IP:6172/list
 ```
 
-也可使用命令行：
+从命令行启动前请先在配置中设置 `lanAuth`，监听所有网卡不会自动启用鉴权
 
 ```bash
 oixcloud-external-proxy-program --serve --mode map --listen 0.0.0.0:6172 --bind 0.0.0.0
@@ -307,14 +334,22 @@ oixcloud-external-proxy-program --serve --mode map --listen 0.0.0.0:6172 --bind 
 
 ### 命令行
 
+先验证配置和预期监听，以下示例使用默认配置，指定配置文件时给检查和启动命令加上同一个 `--config` 路径
+
 ```bash
-oixcloud-external-proxy-program --help
-oixcloud-external-proxy-program --version
 oixcloud-external-proxy-program --check-config
-oixcloud-external-proxy-program --diagnose-config
-oixcloud-external-proxy-program --serve --listen 6172
-oixcloud-external-proxy-program --serve --mode map --listen 6172
+oixcloud-external-proxy-program --diagnose-config --serve --mode map --listen 127.0.0.1:6172
 ```
+
+`--check-config` 只做离线检查，`--diagnose-config` 短暂试绑定后释放端口<br>两者成功返回 `0`，配置错误或诊断发现监听不可用时返回 `2`
+
+检查通过后，确认没有菜单栏实例占用端口，再启动映射服务
+
+```bash
+oixcloud-external-proxy-program --serve --mode map --listen 127.0.0.1:6172
+```
+
+`--help` 列出选项，`--version` 显示运行该命令的文件版本
 
 运行服务或菜单栏的同一系统用户可执行 `oixcloud-external-proxy-program --action status`，将 `status` 换成 `ready` 检查是否就绪，`wait-ready 30` 最多等待 30 秒，`refresh` 请求更新节点，收到 `accepted` 后可再查询状态
 
@@ -356,7 +391,9 @@ brew install oixcloud-external-proxy-program
 
 You can also use the shorthand command alias `oixcloud-helper`
 
-Run the menu bar app as a background service:
+**Service or manual launch?** Quit any manually started Helper before starting the service. If the launcher installed a login item, use its Remove Autostart option first. The service uses the default configuration path. For a custom configuration, run `oixcloud-helper --tray --config /absolute/path/config.json` manually and keep the service stopped.
+
+Run the following command to start the service with the default configuration.
 
 ```bash
 brew services start oixcloud-external-proxy-program
@@ -368,21 +405,26 @@ Stop the background service:
 brew services stop oixcloud-external-proxy-program
 ```
 
-Update and restart the Homebrew service:
+#### Update Homebrew installations from the menu
+
+1. Right-click the menu bar icon and choose **Tools › Check for updates**. From Helper v0.1.10, Helper refreshes the Homebrew index only when you request a check. It can detect formula revisions with the same app version.
+2. Review the version and select **Update now** or **Later**. If Homebrew has already installed the update, select **Restart now**. Wait for verification to finish. Installation cannot be canceled once confirmed.
+3. Helper verifies the installation path, signature and version, then restarts when idle. If the restart is deferred, finish signing in or checking out, save fixed port and node filter edits, leave the Store and choose **Tools › Installed v… — click to restart**.
+4. Check the version under **Tools** and test a node. A service keeps its existing job. A manual launch keeps its port and configuration path. See [Update failure](troubleshooting.md#update-failure) or [Homebrew restart has no effect](troubleshooting.md#homebrew-restart-has-no-effect) if needed.
+
+#### Update in Terminal
+
+For Helper versions before v0.1.10 or a command-line update, run these commands in order.
 
 ```bash
 brew update
 brew upgrade oixcloud-external-proxy-program
-brew services restart oixcloud-external-proxy-program
 ```
 
-The command is `brew services` (plural). It manages the Homebrew service only, not another copy started manually or installed by the launcher
+After a successful upgrade, use **Check for updates › Restart now** if available. For older versions, use the original launch method.
 
-Starting with v0.1.10, right-click the menu bar icon and choose "Tools > Check for updates". A manual check refreshes the Homebrew index and detects formula revisions even when the version number stays the same. Choose "Update now" to install through Homebrew. Helper verifies the installation path, signature and version before restarting. You can defer the restart while signing in or editing settings. Homebrew still manages startup at login. For older versions, use the commands above.
-
-Before switching to the Homebrew service, quit any manually started Helper. If the launcher previously installed persistent startup, run it and choose Remove Autostart before `brew services start`. See [Homebrew restart has no effect](troubleshooting.md#homebrew-restart-has-no-effect) for existing conflicts
-
-The Homebrew service uses the default config path. For a custom config, launch `oixcloud-external-proxy-program --tray --config /absolute/path/config.json` manually, then quit and relaunch the same way after upgrading
+- **Homebrew service** — Run `brew services restart oixcloud-external-proxy-program`.
+- **Manual launch** — Quit Helper and reopen it with the same command and configuration path. `brew services` controls only Homebrew services.
 
 ### Manual installation
 
@@ -430,11 +472,11 @@ Minimal configuration:
 { "accessToken": "your Access Token" }
 ```
 
-Helper registers this device automatically when it loads nodes. When you sign in with your email and password, Helper saves the resulting token and discards the password.
+Helper registers this device when it loads nodes. When you sign in with email and password in the macOS window, Helper saves the resulting token. Docker mounts the configuration read-only. Helper leaves the credentials in that file unchanged.
 
 On macOS, new sign-ins and device keys are stored in `~/Library/Application Support/oixCloud Helper/Credentials` with directory mode `0700` and file mode `0600`. Other processes running as your user may read these files. Do not share or sync this directory.
 
-Sign-ins are separate for each resolved configuration path. The saved config contains an `accessTokenStored` marker. A manually supplied `accessToken` takes precedence. You may need to sign in again when moving from a previous build. Existing keychain items are preserved. Linux container storage is unchanged.
+On macOS, each resolved configuration path has its own sign-in. The saved configuration uses the `accessTokenStored` marker. A manually supplied `accessToken` takes precedence. You may need to sign in again after migrating. Existing Keychain items are preserved.
 
 ### Store and top-ups
 
@@ -450,6 +492,8 @@ The store bills your personal account even when you select a team seat. Signing 
 
 When you apply fixed ports, Helper keeps only the enabled mappings. Check the ports used by your clients and refresh subscriptions or reapply in Surge as needed. Switching back to automatic mapping assigns a port to each node and keeps your fixed ports disabled for later use. Editing a disabled port leaves active mappings unchanged.
 
+With **Fixed only**, disabling every listener shows **Mappings paused**. Go to **Settings › Fixed ports…**, enable the listeners you need or choose **Automatic**, then select **Save and apply**. Check the live ports before reapplying in Surge or exporting a profile.
+
 Overview shows recent changes to nodes and ports. If Surge hides the endpoints, Helper checks the selected file and active policies. Verify the live ports in Surge.
 
 ### Interface language
@@ -462,12 +506,16 @@ Set `"language": "zh"` or `"language": "en"` in the config to pin a language; us
 
 ### Connection modes
 
+These ports apply to the macOS menu bar app.
+
 | Mode | Pick nodes in | Local ports |
 |---|---|---|
 | `map`, default | Surge policy groups | One port per node from `7200` |
 | `single` | Menu bar "Nodes" | `7100` by default |
 
-Reconnect Surge after changing modes
+After changing modes, choose **Client Setup › Apply in Surge** again.
+
+With `--single --serve`, the root profile `/` uses port mappings when `teamMemberID` or `--team-member-id` selects a seat. Otherwise it uses Surge `external`. The `/list`, `/clash` and `/opensurge` endpoints still use port mappings. Use `--port` to run a standalone proxy listener.
 
 ```json
 {
@@ -597,6 +645,8 @@ File location:
 ~/.config/oixcloud-external-proxy-program/custom.conf
 ```
 
+Use UTF-8 and keep the file at or below 4 MiB. The `--config` flag leaves this path unchanged. Use `OIXCLOUD_CUSTOM_CONFIG` to override it. The official Docker image uses `/config/custom.conf`.
+
 Bare lines and `[Rule]` entries are inserted at the top of the rule section; other sections are appended to their matching sections:
 
 ```ini
@@ -617,14 +667,16 @@ Direct edits to the managed oixCloud profile in Surge are overwritten on refresh
 
 The default bind address is `127.0.0.1`
 
-After enabling "Allow LAN access" and "LAN authentication…", other devices can use:
+**Record individual binding addresses first.** Turning **Allow LAN access** on or off clears custom bindings on both enabled and disabled fixed listeners.
+
+Set dedicated credentials under **Settings › LAN authentication…**, then enable LAN access. If Helper still uses its original listener settings, the previous ports and credentials remain active. [Restart Helper](troubleshooting.md#restart-the-menu-bar-app) and verify access. Use these URLs on trusted networks only and keep credential-bearing links private.
 
 ```text
 http://username:password@this-Mac-IP:6172/
 http://username:password@this-Mac-IP:6172/list
 ```
 
-Command-line alternative:
+Configure `lanAuth` before starting from the command line. Binding to all interfaces does not enable authentication.
 
 ```bash
 oixcloud-external-proxy-program --serve --mode map --listen 0.0.0.0:6172 --bind 0.0.0.0
@@ -634,14 +686,20 @@ These URLs use HTTP, so authentication credentials are Base64-encoded rather tha
 
 ### CLI
 
+Check the configuration and intended listeners before startup. These examples use the default configuration. For a custom file, supply the same `--config` path to each command.
+
 ```bash
-oixcloud-external-proxy-program --help
-oixcloud-external-proxy-program --version
 oixcloud-external-proxy-program --check-config
-oixcloud-external-proxy-program --diagnose-config
-oixcloud-external-proxy-program --serve --listen 6172
-oixcloud-external-proxy-program --serve --mode map --listen 6172
+oixcloud-external-proxy-program --diagnose-config --serve --mode map --listen 127.0.0.1:6172
 ```
+
+`--check-config` validates offline. `--diagnose-config` briefly binds and releases the ports. Both return `0` on success and `2` for invalid configuration or an unavailable listener found by diagnostics. Once the checks pass, make sure the menu bar app is stopped and start the mapping service.
+
+```bash
+oixcloud-external-proxy-program --serve --mode map --listen 127.0.0.1:6172
+```
+
+Use `--help` to list options and `--version` for the version of that executable.
 
 As the user running the service or menu bar app, run `oixcloud-external-proxy-program --action status`. Replace `status` with `ready` to check readiness, `wait-ready 30` to wait up to 30 seconds, or `refresh` to request a node update. Check the status again after receiving `accepted`. These actions are unavailable in standalone `--port` mode.
 

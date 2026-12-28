@@ -10,7 +10,7 @@
 
 | 场景 | 文档 |
 |---|---|
-| 在当前 Mac 使用 Surge | 继续阅读本页 |
+| 在当前 Mac 使用 Surge | 继续阅读本页，或查看[图文指南](https://docs.dler.io/other/surge.html#downloads) |
 | 使用 Homebrew 安装与管理服务 | [Homebrew 安装](docs/configuration.md#homebrew-安装) |
 | 使用 OpenSurge GUI 与 DHCP/DNS 接管 | [OpenSurge 接入指南](docs/opensurge.md) |
 | 部署到 Linux、NAS 或家用服务器 | [Docker 部署](docs/docker.md) |
@@ -36,7 +36,7 @@
 
    选择 Access Token 或邮箱密码登录，已注册的账号也可通过窗口中的「使用 Google 登录」在浏览器里完成登录，助手会在获取节点时自动登记这台设备
 
-4. 团队成员先在「账户」中选择团队席位，无需另购个人套餐；登录或切换套餐后，在「接入」页点「接入 Surge」
+4. 使用网站账户的团队成员先在「账户」选择团队席位，使用团队 Token 的成员无需另选套餐<br>等节点加载后，点「接入 › 接入 Surge」
 
    Surge 首次要求安装时确认，然后开启 `Set as System Proxy`
 
@@ -65,8 +65,8 @@ OpenSurge 可提供 Web GUI、mihomo TUN、DHCP/DNS、设备策略和流量观�
 
 - **启动器（含终端运行）**　[重新下载](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip)并解压，双击新版 `启动 oixCloud.command`，选择原启动方式，按提示选「备份并继续」，旧应用将移入 `~/Applications` 下的备份文件夹，新命令会在检查更新时安装完整应用，请按提示重启
 - **直接安装应用或独立命令**　从[发布页](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest)下载对应应用 ZIP，解压后替换原应用，只用独立命令的用户请替换对应架构的命令文件
-- **[Homebrew](docs/configuration.md#homebrew-安装)**　使用 v0.1.10 之前的版本时，依次运行 `brew update` 和 `brew upgrade oixcloud-external-proxy-program`，再重启 Helper
-- **后续更新**　右键点按菜单栏图标，选择「工具 › 检查更新」<br>从 v0.1.10 起，Homebrew 用户可点「立即更新」交给 Homebrew 安装<br>其他安装方式会校验清单签名、SHA-256、固定签名证书和版本号，安装校验失败时自动恢复旧版本，令牌存储方式见[账户配置](docs/configuration.md#账户配置)
+- **[Homebrew](docs/configuration.md#homebrew-安装)**　v0.1.10 起右键点按菜单栏图标，选「工具 › 检查更新」，确认「立即更新」<br>若已在终端升级，选「立即重启」，更早版本请先按[终端更新步骤](docs/configuration.md#从终端更新)升级
+- **启动器和手动安装的后续更新**　选择「工具 › 检查更新」，已发现新版时直接点「更新…」，按提示安装<br>若显示「已安装 v…，点击重启」，先保存修改并完成登录或结算，再点该项，遇到校验错误请先[按安装方式排查](docs/troubleshooting.md#更新失败)
 
 Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 
@@ -83,10 +83,10 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 | 选择节点 | 默认多端口映射模式在 Surge 策略组选择；单端口模式在助手「节点」菜单选择 |
 | 更新节点或同步新规则 | 节点 › 更新节点；修改规则后点「客户端接入」›「接入 Surge」 |
 | 个人套餐选项 | 节点 › 节点筛选…；客户端接入 › 精简规则、MITM 证书（macOS 14+） |
-| 节点更新后自动同步（默认关闭） | 客户端接入 › 节点更新后自动接入 Surge |
+| 节点更新后自动同步（默认关闭） | 首次手动接入后，选择「客户端接入 › 节点更新后自动接入 Surge」 |
 | 导出 OpenSurge profile | 客户端接入 › 导出 OpenSurge 配置 |
 | 检查运行状态 | [工具 › 诊断…](docs/troubleshooting.md#macos-连接诊断)；若 Mac 解锁后仍连不上节点，请在退出前运行诊断 |
-| 更新程序 | [旧版迁移](#更新) · 工具 › 检查更新（Homebrew 从 v0.1.10 起支持） |
+| 更新程序 | [按安装方式更新](#更新) · [已安装但未重启](docs/troubleshooting.md#homebrew-重启没有生效) |
 | 管理开机启动 | 启动器或手动安装：设置 › 开机启动；Homebrew：参照 [Homebrew 服务命令](docs/configuration.md#homebrew-安装) |
 | 移除启动器安装的自动启动项 | 重新运行 `启动 oixCloud.command`，选择「卸载自动启动」 |
 
@@ -110,7 +110,7 @@ Docker 使用 `latest`，更新命令见 [Docker 部署](docs/docker.md)
 
 | Scenario | Guide |
 |---|---|
-| Use Surge on this Mac | Continue on this page |
+| Use Surge on this Mac | Read on or see the [illustrated guide](https://docs.dler.io/en/other/surge.html#downloads) |
 | Install and manage the service with Homebrew | [Homebrew installation](docs/configuration.md#homebrew-installation) |
 | Use the OpenSurge GUI and DHCP/DNS takeover | [OpenSurge integration](docs/opensurge.md#english) |
 | Run on Linux, a NAS, or a home server | [Docker deployment](docs/docker.md#english) |
@@ -136,7 +136,7 @@ Requirements:
 
    Sign in with an Access Token or your email and password. If you already have an account and see “Sign in with Google”, you can sign in through your browser. Helper registers this device automatically when it loads nodes.
 
-4. Team members: choose your seat under Account first. No personal plan is required. After signing in or switching plans, go to Setup and click "Apply in Surge"
+4. If you joined a team with a website account, choose your seat under **Account**. A team token already selects the seat. Once the nodes load, choose **Setup › Apply in Surge**.
 
    Confirm installation if Surge asks, then enable `Set as System Proxy`
 
@@ -164,8 +164,8 @@ See [OpenSurge integration and DHCP/DNS takeover](docs/opensurge.md#english) for
 
 - **Launcher (including Terminal)** [Download and extract the new launcher](https://github.com/pickrui/oixcloud-external-proxy-program/archive/refs/heads/main.zip). Double-click `启动 oixCloud.command`, select your usual mode and choose “备份并继续” (Back up and continue) if prompted. Your old app moves to a backup folder in `~/Applications`. The command installs the full app during its update check. Restart when prompted.
 - **Direct app or standalone installation** Download the matching [release](https://github.com/pickrui/oixcloud-external-proxy-program/releases/latest). Extract the app ZIP and replace the old app. If you only use the command, replace it with the new executable for your architecture.
-- **[Homebrew](docs/configuration.md#homebrew-installation)** To upgrade from a version earlier than v0.1.10, run `brew update`, then `brew upgrade oixcloud-external-proxy-program` and restart Helper.
-- **Future updates** Right-click the menu bar icon and choose "Tools > Check for updates". Starting with v0.1.10, Homebrew users can choose "Update now" to install through Homebrew. For other installations, the updater checks the signed manifest, SHA-256, pinned signing certificate and version, and restores the previous version if installation verification fails. See [Account configuration](docs/configuration.md#account-configuration) for token storage.
+- **[Homebrew](docs/configuration.md#homebrew-installation)** From v0.1.10, right-click the menu bar icon, choose **Tools › Check for updates** and select **Update now**. If you already upgraded in Terminal, select **Restart now**. On earlier versions, first upgrade in Terminal using the linked instructions.
+- **Subsequent launcher and manual updates** Choose **Tools › Check for updates** or **Update…** if a new version is already listed. Follow the prompts. If you see **Installed v… — click to restart**, save edits and finish signing in or checking out before clicking it. For verification errors, [check your installation method](docs/troubleshooting.md#update-failure).
 
 Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update commands
 
@@ -178,14 +178,14 @@ Docker uses `latest`; see [Docker deployment](docs/docker.md#english) for update
 | Manage nodes and fixed ports | Right-click the menu bar icon and select Open management window |
 | Top up, buy a plan or review purchases | [Management window > Store](docs/configuration.md#store-and-top-ups) |
 | Change the UI language | Settings > Language |
-| Change connection mode | Settings > Mode… |
+| Change connection mode | Use the **Setup** drop-down or **Settings › Mode**, then reapply in Surge |
 | Select a node | In Surge policy groups for the default port-mapping mode; in the helper’s Nodes menu for single-port mode |
 | Refresh nodes or apply new rules | Nodes > Refresh nodes; after changing rules, use Client Setup > Apply in Surge |
 | Personal plan options | Nodes > Node Filter…; Client Setup > Lean rules or MITM certificate (macOS 14+) |
-| Reapply after node updates (off by default) | Client Setup > Automatically reapply Surge after node updates |
+| Reapply after node updates (off by default) | After applying manually once, select **Client Setup › Automatically reapply Surge after node updates** |
 | Export an OpenSurge profile | Client Setup > Export OpenSurge config |
 | Check runtime status | Tools > Diagnostics… If you still cannot connect after unlocking your Mac, run diagnostics before quitting. |
-| Update the helper | [Older versions](#updates) · Tools > Check for updates (Homebrew support starts with v0.1.10) |
+| Update Helper | [Update by installation method](#updates) · [Homebrew restart help](docs/troubleshooting.md#homebrew-restart-has-no-effect) |
 | Manage startup at login | Launcher/manual install: Settings > Start at login; Homebrew: see [service commands](docs/configuration.md#homebrew-installation) |
 | Remove the launcher’s login item | Run `启动 oixCloud.command` and choose 卸载自动启动 (Remove Autostart) |
 

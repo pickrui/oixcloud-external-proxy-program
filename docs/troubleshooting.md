@@ -27,7 +27,7 @@ HTTP 407 表示网络代理要求鉴权，请检查系统代理凭据；HTTP 403
 | 提示未登录 | 打开「登录…」，使用 Access Token、邮箱密码或窗口提供的 Google 登录 |
 | 切换团队后 Surge 规则变少 | 在「接入」页查看「生成规则」，对照[团队基础规则与团队订阅](configuration.md#团队订阅与-surge-规则) |
 | Surge 没有流量 | 确认已接入 Surge、已选择节点，并开启 `Set as System Proxy` |
-| 修改设置后没有变化 | 重新点「客户端接入 › 接入 Surge」 |
+| 修改设置后没有变化 | 本地端口、局域网访问和鉴权在 [Helper 重启](#重启菜单栏程序)后生效<br>显示「重启后关闭」时旧监听可能仍然开放，确认新设置后再重新接入 Surge |
 | 提示已有实例 | 托盘和 `--serve` 不能同时运行，停止其中一个 |
 | Docker 返回 `401` | 检查 URL 和 `config.json` 中的 `lanAuth` 是否一致 |
 | Docker 提示 `The volume is read only` 或设备数据目录权限不足 | 保留只读根文件系统，检查 [`/data` 挂载和运行用户](docker.md#只读文件系统与数据卷) |
@@ -35,7 +35,15 @@ HTTP 407 表示网络代理要求鉴权，请检查系统代理凭据；HTTP 403
 
 ### 升级后本机订阅返回 503
 
-`/list` 返回 `config unavailable` 不一定是登录失效，v0.0.80 的提示也不能区分旧端口映射问题；无需安装 OpenSurge
+先查看 `/list` 的响应正文和 `X-Oix-Error-Reason` 响应头，旧版可能只显示 `config unavailable`
+
+请保留原配置、状态目录和数据卷，无需安装 OpenSurge
+
+| 原因码 | 下一步 |
+|---|---|
+| `port_map_migration_pending` | 确认原设备已登记且能连接面板，再刷新订阅 |
+| `port_map_unavailable` | 检查原设备密钥与缓存目录的读写权限 |
+| `port_map_import_required` | 备份后按下方第 3 步导入旧映射<br>只适用于自动映射，配置中不能有 `listeners`，包括空数组 |
 
 1. **先看登录和节点**：在菜单栏打开「工具 › 诊断…」，或在 Docker 中运行 `docker compose logs helper`；提示登录失效时用原账号重新登录，等节点加载后再刷新 `/list`
 2. **要保留旧端口，不要先点「注销」**：注销会清除已保存的自动映射；也不要删除配置、状态目录或原 Docker 数据卷
@@ -145,15 +153,23 @@ launchctl print "gui/$(id -u)/com.oixcloud.external-proxy-program.tray" | awk '/
 
 ### 更新失败
 
-v0.1.6 或更早版本请先[从旧版迁移](#从旧版迁移)，以下步骤适用于 v0.1.7 及更高版本
+v0.1.6 或更早版本请先[从旧版迁移](#从旧版迁移)，其余版本先按安装方式排查
 
-更新器校验同一版本的 `SHA256SUMS` 和 `SHA256SUMS.sig`、文件摘要、固定签名证书及版本号
+#### Homebrew 更新失败
 
-校验失败请保留原安装，检查下载来源，勿更改系统安全设置
+- **索引或版本信息读取失败**　检查网络和安装来源，用安装 Helper 的那套 Homebrew 运行 `brew update`，再核对[安装版本与服务](#homebrew-重启没有生效)<br>提示已锁定版本时，先确认是否需要保留锁定
+- **版本信息已变化**　重新选择「工具 › 检查更新」，确认新的目标版本，若 Homebrew 已完成安装，选择「立即重启」
+- **安装路径、签名或版本校验失败**　保留当前进程，检查 Homebrew 的安装目录和链接<br>磁盘上的版本可能已经改变，Helper 不会替 Homebrew 回滚，修复安装后重新检查更新，校验通过前不要强制重启服务
 
-安装复验失败时会自动恢复旧版本
+从 v0.1.10 之前的 Homebrew 版本升级，请按[终端更新步骤](configuration.md#从终端更新)操作
 
-选择菜单栏「工具 › 检查更新」<br>通过启动器或手动安装的用户也可重新运行 `启动 oixCloud.command`<br>Homebrew 用户从 v0.1.10 起可点「立即更新」，使用旧版或菜单更新失败时，请按 [Homebrew 安装](configuration.md#homebrew-安装) 中的命令升级并重启
+#### 启动器或手动安装
+
+- **检查版本失败**　检查网络后重新选择「工具 › 检查更新」
+- **下载或安装失败**　先按错误提示排查，再点更新窗口或弹窗里的「重试」，已关闭窗口时选「工具 › 更新…」
+- **已取消下载**　在「工具」选择「已取消更新，重新下载…」
+
+内置更新器会验证同一版本的 `SHA256SUMS` 和 `SHA256SUMS.sig`、文件摘要、固定签名证书及版本号<br>校验失败时保留原安装，检查下载来源，不要降低系统安全设置，启动器用户还可重新运行新版 `启动 oixCloud.command`
 
 若 GitHub API 匿名配额耗尽或 API 暂不可用，当前启动脚本会改从官方发布页读取稳定版本，并下载同一版本的 `SHA256SUMS`；二进制仍需通过摘要、固定证书和版本号校验，不需要在脚本中填写 GitHub Token
 
@@ -200,6 +216,8 @@ HTTP 抽检不覆盖 UDP、所有节点或所有网站；测试目标失败本�
 
 若节点检测成功而本机代理失败，应检查监听与映射；两者成功但 Surge 仍全红，应核对 Surge 当前配置、端口和测试 URL，并提供发生时间及同期 `[Network]` 日志
 
+只排查某个节点时，可在「节点」页右键选择「检测此节点」或「检测此端口」，再查看该行的「查看连接」或「查看异常」<br>单端口模式检测其他节点时会跳过本机代理测试
+
 ### 网络与 DNS 诊断
 
 从 v0.0.46 开始，main 和 Legacy 会将网络失败写入 `[Network]` 日志
@@ -208,7 +226,17 @@ HTTP 抽检不覆盖 UDP、所有节点或所有网站；测试目标失败本�
 - `stage=bind`：网卡查询或绑定失败，查看 `operation`、`errno` 和 `route`
 - `stage=query`：DNS 解析过程失败，查看 `operation`、错误码及 `elapsed_ms`
 
-v0.0.61 起，macOS 14 及以上和 Linux 的托管 DNS 日志以 `oix DNS` 标识解析服务，`transport=dot` 或 `transport=doh` 标识传输方式：`operation=bootstrap` 为解析服务自身的地址解析失败，`operation=connect` 为 TCP 建立失败，`operation=handshake` 为 TLS 阶段失败，`operation=lookup` 为整次解析超时；TCP 失败保留 `errno`，可区分连接拒绝等原因；Legacy 的认证 DNS 继续用相同 `query` 标识关联 UDP / TCP 回退
+当前 macOS 主版、Legacy 和 Linux 共用托管节点解析流程，日志用 `oix DNS` 标识服务，`transport=dot` 和 `transport=doh` 表示加密查询
+
+恢复时可并行尝试 `transport=plain`，即 TCP 1053，**此路径的查询有签名，但未经加密**，网络路径上可见节点域名和设备 DNS 标识，即使加密查询最终成功，也可能已经发出此请求<br>使用该路径得到的地址最多缓存 30 秒，过期后不会给新请求复用
+
+`operation=bootstrap` 指解析 DNS 服务器自身的地址，`connect` 指建立 TCP 连接，`handshake` 指 TLS 握手，`lookup` 指整次查询超时
+
+某一路失败时，先核对其他路径和实际连接结果
+
+macOS「工具 › 诊断…」报告的 `managed_dns` 行记录进程内统计，查看 `last_path` 和 `last_elapsed_ms` 了解最近完成的查询<br>原服务器加密路径为 `named_encrypted`，恢复地址加密路径为 `recovered_encrypted`，使用 TCP 1053 结果时为 `domestic_tcp`，没有可报告路径时为 `none`
+
+缓存命中单独计数，`recovery_remaining_seconds` 是恢复地址记录的剩余有效期
 
 保持出现问题时的 Surge 系统代理、增强模式与配置，复现一次失败，并附上版本、失败时间及附近完整的 `[Network]` 和 DNS 错误日志
 
@@ -226,9 +254,14 @@ v0.0.61 起，macOS 14 及以上和 Linux 的托管 DNS 日志以 `oix DNS` 标�
 
 ### Homebrew 重启没有生效
 
-先确认安装和服务状态：
+在「工具」中核对正在运行的版本<br>`--version` 只显示所选磁盘文件的版本，`--action status` 可查询当前用户的运行实例
+
+若显示「已安装 v…，点击重启」，先完成登录、编辑或结算，再点该项，相同版本的配方修订可能只在 Homebrew 中显示后缀，例如 `_1`
+
+使用安装 Helper 的那套 Homebrew 核对路径、版本和服务状态
 
 ```bash
+brew --prefix
 brew list --versions oixcloud-external-proxy-program
 brew services info oixcloud-external-proxy-program
 launchctl list | awk '$3 == "sh.brew.oixcloud-external-proxy-program" || $3 == "homebrew.mxcl.oixcloud-external-proxy-program" || $3 == "com.oixcloud.external-proxy-program.tray"'
@@ -236,7 +269,9 @@ launchctl list | awk '$3 == "sh.brew.oixcloud-external-proxy-program" || $3 == "
 
 Homebrew 新版对应 `sh.brew.oixcloud-external-proxy-program`，旧版对应 `homebrew.mxcl.oixcloud-external-proxy-program`；启动器和旧版菜单栏创建的独立启动项对应 `com.oixcloud.external-proxy-program.tray`
 
-如果运行的是独立启动项或手动副本，`brew services restart` 不会重启它；决定改用 Homebrew 后，先在 Helper 中退出，再用启动器的「卸载自动启动」移除独立启动项，最后运行：
+如果运行的是独立启动项或手动副本，`brew services restart` 无法重启它
+
+决定改用 Homebrew 服务时，先确认安装可用，退出手动副本，按需用启动器的「卸载自动启动」移除原登录项，再运行以下命令
 
 ```bash
 brew update
@@ -254,7 +289,9 @@ brew services restart oixcloud-external-proxy-program
 
 ### 重启菜单栏程序
 
-Homebrew 安装使用 `brew services restart oixcloud-external-proxy-program`；手动运行的程序退出后按原方式重新打开
+已通过 Homebrew 服务启动且安装校验正常时，可执行 `brew services restart oixcloud-external-proxy-program`，手动运行的程序请退出后按原方式重新打开
+
+更新校验失败时先[排查安装](#更新失败)，避免强制停止仍可用的进程
 
 以下命令仅适用于已加载的独立启动项：
 
@@ -297,7 +334,7 @@ From v0.0.61, local Surge profiles reuse the last valid remote template to avoid
 | Logged out | Open "Sign in…" and use an Access Token, email/password, or Google sign-in when offered |
 | Fewer Surge rules after switching to a team | Check Setup → Rules to apply and compare [Team base rules and Team subscription](configuration.md#team-subscriptions-and-surge-rules) |
 | No traffic in Surge | Confirm the profile is connected, a node is selected, and `Set as System Proxy` is enabled |
-| Settings did not change | Use "Client Setup > Apply in Surge" again |
+| Settings did not change | Local port, LAN access and authentication changes take effect after [restarting Helper](#restart-the-menu-bar-app). An **off after restart** label means the old listener may still be active. Verify settings before reapplying in Surge. |
 | Another instance is running | The tray and `--serve` cannot run together; stop one of them |
 | Docker returns `401` | Match the URL credentials with `lanAuth` in `config.json` |
 | Docker reports `The volume is read only` or device storage access denied | Keep the root filesystem read-only and check [the `/data` mount and container user](docker.md#read-only-filesystem-and-data-volume) |
@@ -305,7 +342,13 @@ From v0.0.61, local Surge profiles reuse the last valid remote template to avoid
 
 ### Local subscription returns 503 after an upgrade
 
-`config unavailable` from `/list` does not by itself mean your sign-in expired. The v0.0.80 message can also mean the old port assignments need importing. OpenSurge is not required.
+Check the response body and the `X-Oix-Error-Reason` header from `/list`. Older versions may only show `config unavailable`. Keep the original configuration, state directory and data volume. OpenSurge is optional.
+
+| Reason | Next step |
+|---|---|
+| `port_map_migration_pending` | Confirm that the original device is registered and can reach the panel, then refresh the subscription. |
+| `port_map_unavailable` | Check access to the original device key and the cache directory. |
+| `port_map_import_required` | Back up your data and follow step 3 below. Import requires automatic mapping with no `listeners` field, even an empty array. |
 
 1. **Check sign-in and nodes first**: open **Tools > Diagnostics…** on macOS, or run `docker compose logs helper` on Docker. If sign-in has expired, sign in again with the same account, wait for nodes to load, and refresh `/list`.
 2. **To keep the old ports, do not sign out first**: signing out clears saved automatic port assignments. Keep the configuration, state directory, and original Docker volume.
@@ -413,13 +456,23 @@ For an unwritable log, inspect `~/Library/Logs/oixcloud/` and its `com.oixcloud.
 
 ### Update failure
 
-On v0.1.6 or earlier, [migrate first](#migrating-from-older-versions). The steps below apply to v0.1.7 and later.
+For v0.1.6 or earlier, [migrate first](#migrating-from-older-versions). For newer versions, follow the steps for your installation.
 
-The updater checks the matching `SHA256SUMS` and `SHA256SUMS.sig`, file digest, pinned signing certificate and exact version. If verification fails, keep the existing installation, check the source and leave security settings unchanged.
+#### Homebrew update failure
 
-A failed post-install check automatically restores the previous version
+- **Index or version information unavailable** — Check connectivity and the installation source. Run `brew update` with the Homebrew installation that owns Helper, then [check versions and services](#homebrew-restart-has-no-effect). If the formula is pinned, confirm whether you need to keep the pin.
+- **Version information changed** — Choose **Tools › Check for updates** again and review the new target. If Homebrew already installed it, choose **Restart now**.
+- **Path, signature or version check failed** — Keep the running process and check the Homebrew installation directory and links. The version on disk may already have changed. Helper does not roll back a Homebrew upgrade. Repair the installation and check again before restarting the service.
 
-Choose "Tools > Check for updates" in the menu bar. For launcher or manual installations, you can also run `启动 oixCloud.command` again.<br>For Homebrew installations, choose "Update now" in v0.1.10 or later. If you use an older Homebrew version of Helper or the menu update fails, follow the upgrade and restart commands in [Homebrew installation](configuration.md#homebrew-installation).
+For Homebrew installations of Helper older than v0.1.10, [update in Terminal](configuration.md#update-in-terminal).
+
+#### Launcher or manual installation
+
+- **Version check failed** — Check your connection and choose **Tools › Check for updates** again.
+- **Download or installation failed** — Resolve the reported issue and click **Retry** in the update window or alert. If you closed it, choose **Tools › Update…**.
+- **Download cancelled** — Choose **Tools › Update cancelled — download again…**.
+
+The built-in updater checks the matching `SHA256SUMS` and `SHA256SUMS.sig`, file digest, pinned signing certificate and exact version. If verification fails, keep the existing installation, check the source and leave security settings unchanged. Launcher users can also run the latest `启动 oixCloud.command` again.
 
 If the GitHub API is rate-limited or unavailable, the current launcher reads the stable tag from the official release page and downloads that tag's `SHA256SUMS`. The binary must still pass checksum, pinned certificate, and exact-version verification; no GitHub token is needed in the launcher
 
@@ -460,6 +513,8 @@ Node fetching may use cached results, so its timing is not a live latency measur
 
 If node probes pass but the local proxy fails, inspect listeners and mappings. If both pass while Surge stays red, check its active profile, ports and test URL, and include the failure time and matching `[Network]` logs
 
+To isolate one issue, right-click a row in **Nodes** and choose **Test node** or **Test port**. Use **View connections** or **View issues** for that row. In single-port mode, testing a node other than the active one skips the local proxy check.
+
 ### Network and DNS diagnostics
 
 Starting with v0.0.46, both main and Legacy emit network failures with a `[Network]` prefix
@@ -468,7 +523,11 @@ Starting with v0.0.46, both main and Legacy emit network failures with a `[Netwo
 - `stage=bind`: interface lookup or binding failed; inspect `operation`, `errno`, and `route`
 - `stage=query`: DNS resolution failed; inspect `operation`, the error code, and `elapsed_ms`
 
-From v0.0.61, managed DNS logs on macOS 14+ and Linux identify the service as `oix DNS` and the transport as `dot` or `doh`. `operation=bootstrap` means the resolver's own address lookup failed, `connect` means TCP setup failed, `handshake` identifies a TLS failure, and `lookup` marks the whole lookup's deadline. TCP failures preserve `errno` to distinguish causes such as connection refusal. Legacy authentication DNS continues to share a `query` identifier across UDP/TCP fallback
+Current macOS, Legacy and Linux builds share managed node resolution. Logs identify the resolver as `oix DNS`. The transports `dot` and `doh` are encrypted. Recovery may also try `transport=plain` over TCP 1053 in parallel. **This query is signed but travels in cleartext.** The network can see the node name and device DNS identifier even if an encrypted query ultimately succeeds. Helper caches results from that path for at most 30 seconds and never serves them to new requests after expiry.
+
+The `operation` field identifies resolver address discovery (`bootstrap`), TCP connection setup (`connect`), TLS negotiation (`handshake`) or the overall deadline (`lookup`). If one attempt fails, check the other paths and the actual connection result.
+
+On macOS, **Tools › Diagnostics…** includes process statistics on the `managed_dns` line. Check `last_path` and `last_elapsed_ms` for the latest completed lookup. The path can be `named_encrypted` for the original resolver, `recovered_encrypted` for an encrypted connection to a recovery address, `domestic_tcp` when the result uses TCP 1053, or `none` when no path is available. Cache hits are counted separately. The `recovery_remaining_seconds` field measures the remaining lifetime of the recovery address record.
 
 Keep the Surge system proxy, enhanced mode, and configuration that reproduce the issue. Reproduce one failure and include the application, macOS, and Surge versions, the failure time, and surrounding `[Network]` and DNS error lines
 
@@ -486,9 +545,12 @@ Domain indexes follow the `apiDomains` configuration order, starting at 1; index
 
 ### Homebrew restart has no effect
 
-Check the installation and service state:
+Check the running version under **Tools**. `--version` reports the file on disk. `--action status` queries your running instance. If **Installed v… — click to restart** appears, finish signing in, editing or checking out, then click it. A formula revision such as `_1` may only appear in Homebrew.
+
+Use the Homebrew installation that owns Helper to check its prefix, version and service.
 
 ```bash
+brew --prefix
 brew list --versions oixcloud-external-proxy-program
 brew services info oixcloud-external-proxy-program
 launchctl list | awk '$3 == "sh.brew.oixcloud-external-proxy-program" || $3 == "homebrew.mxcl.oixcloud-external-proxy-program" || $3 == "com.oixcloud.external-proxy-program.tray"'
@@ -496,7 +558,7 @@ launchctl list | awk '$3 == "sh.brew.oixcloud-external-proxy-program" || $3 == "
 
 Current Homebrew uses `sh.brew.oixcloud-external-proxy-program`, while older versions use `homebrew.mxcl.oixcloud-external-proxy-program`; the launcher and older menu bar versions use the independent `com.oixcloud.external-proxy-program.tray` job
 
-`brew services restart` cannot restart an independent job or a manually started copy. To switch to Homebrew, quit Helper, use the launcher's Remove Autostart option to remove the independent login item, then run:
+`brew services restart` cannot restart an independent job or a manually started copy. To switch to a Homebrew service, verify the installation first. Quit the manual copy and remove any launcher login item using Remove Autostart. Then run the following commands.
 
 ```bash
 brew update
@@ -514,7 +576,7 @@ Updating does not automatically remove permissions already stored by macOS. Ther
 
 ### Restart the menu bar app
 
-For Homebrew, use `brew services restart oixcloud-external-proxy-program`. For a manually started copy, quit and launch it the same way again
+If Helper runs as a verified Homebrew service, use `brew services restart oixcloud-external-proxy-program`. For a manual launch, quit and reopen it the same way. If verification failed, [check the installation](#update-failure) before stopping the working process.
 
 The following command applies only to a loaded independent login item:
 

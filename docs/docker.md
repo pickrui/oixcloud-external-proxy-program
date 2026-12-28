@@ -119,23 +119,29 @@ docker compose up -d
 
 ### 日志与状态
 
+先检查容器和 HTTP 服务，再查看同一实例的就绪状态
+
 ```bash
-docker compose logs -f
 docker compose ps
 curl http://127.0.0.1:6172/health
+docker compose exec helper oixcloud-external-proxy-program --action wait-ready 30
+docker compose exec helper oixcloud-external-proxy-program --action status
+docker compose logs --tail=200 helper
 ```
 
-`/health` 不要求鉴权，也不返回账户、节点或配置内容
+- `/health` 免鉴权，返回 `ok` 只说明 HTTP 服务存活<br>`wait-ready 30` 最多等 30 秒，状态就绪后再通过一个实际映射端口测试代理连接
+- `--action status` 查看版本、刷新结果和映射数量<br>非回环监听下，HTTP `/status` 未配置 `lanAuth` 时返回 403，配置后缺少凭据或密码错误时返回 401<br>只把宿主机端口绑定到回环地址不会改变容器内的监听方式
+- 更新节点可运行 `docker compose exec helper oixcloud-external-proxy-program --action refresh`<br>`accepted` 只表示已受理，稍后用 `status` 确认 `nodeRefreshResult` 为 `ok` 且 `lastSuccessAt` 已更新，再刷新下游客户端
 
-运行 `docker compose exec helper oixcloud-external-proxy-program --action status` 可查看运行状态，将 `status` 换成 `refresh` 可请求更新节点
+#### 通过网页管理
 
-Linux 服务的 `/manage` 页面可查看流量、连接和端口映射
+`/manage` 显示流量、连接和端口映射，默认只允许容器内回环访问，宿主机经映射端口连接也可能被视为远程
 
-默认仅允许容器内回环访问，从宿主机访问映射端口也可能被视为远程连接
+若需在可信局域网访问，先配置 `lanAuth`、限制端口来源，再在 Compose 的 `command` 中加入 `--web-lan` 并重建容器，访问 `http://<主机局域网地址>:6172/manage` 时使用实际 IP 地址，管理页只接受 IP 或 `localhost`<br>页面使用 HTTP，请勿暴露到公网
 
-仅在受信网络内使用时，可配置 `lanAuth`，在 Compose 的 `command` 中加入 `--web-lan` 并重建容器，然后访问 `http://<主机局域网地址>:6172/manage`
+「更新节点」与命令行共用刷新限制，正在刷新或距上次受理不足 10 秒时，网页请求返回 HTTP 429，命令行返回 `busy`
 
-管理页使用 HTTP，请勿将它暴露到公网
+「暂停刷新」只暂停页面轮询，后台仍会定时更新节点
 
 ### 只读文件系统与数据卷
 
@@ -166,6 +172,10 @@ docker inspect "$(docker compose ps -q helper)" --format '{{range .Mounts}}{{pri
 | `6172/tcp` | 配置、节点列表和健康检查 |
 | `7200-7399/tcp` | 默认节点映射端口 |
 | `10000-10099/udp` | 配置范围内的 SOCKS5 UDP 转发端口 |
+
+只修改宿主机配置端口时，调整映射左侧，例如 `8172:6172/tcp`，客户端和宿主机健康检查地址改用 `8172`
+
+若修改容器内端口，还需同步调整 `command` 的 `--listen`、映射右侧和镜像健康检查使用的环境变量 `OIXCLOUD_SERVE_PORT`<br>Compose 显式传入的 `--listen` 优先于配置文件中的 `servePort`
 
 Compose 默认发布 200 个节点 TCP 端口，但端口范围是否足够应以 `/list` 或导出的 Surge 配置中的实际端口为准，不能只看当前节点数；Helper 会保留现有节点的端口，重启时恢复已保存的分配；已占用端口会被跳过，旧版本在节点变更后也可能留下较高的分配
 
@@ -312,17 +322,25 @@ docker compose up -d
 
 ### Logs and status
 
+Check the container and HTTP service, then check whether Helper is ready.
+
 ```bash
-docker compose logs -f
 docker compose ps
 curl http://127.0.0.1:6172/health
+docker compose exec helper oixcloud-external-proxy-program --action wait-ready 30
+docker compose exec helper oixcloud-external-proxy-program --action status
+docker compose logs --tail=200 helper
 ```
 
-`/health` requires no authentication and exposes no account, node, or profile data
+- The unauthenticated `/health` endpoint returns `ok` when HTTP is up. `wait-ready 30` waits up to 30 seconds for readiness. Then test a proxy connection through an actual mapped port.
+- Use `--action status` to check the running version, refresh result and mapping count. On a non-loopback listener, HTTP `/status` returns 403 without `lanAuth`, or 401 for missing or incorrect credentials when authentication is configured. Publishing only to host loopback leaves the container listener unchanged.
+- Run `docker compose exec helper oixcloud-external-proxy-program --action refresh` to request a node refresh. The reply `accepted` acknowledges the request. Check `status` for an `ok` value in `nodeRefreshResult` and a newer `lastSuccessAt` before refreshing downstream clients.
 
-Run `docker compose exec helper oixcloud-external-proxy-program --action status` to inspect the service. Replace `status` with `refresh` to request a node update.
+#### Manage Helper in a browser
 
-The Linux dashboard at `/manage` shows traffic, connections and port mappings. It accepts container loopback connections by default. Even a connection from the host through a published port may count as remote. On a trusted LAN, configure `lanAuth`, add `--web-lan` to the Compose `command` list and recreate the container. Open `http://<host-LAN-IP>:6172/manage`. The dashboard uses plain HTTP. Keep it off the public internet.
+The Linux dashboard at `/manage` shows traffic, connections and port mappings. By default, only loopback connections inside the container are allowed. Connections through a published host port may count as remote. On a trusted LAN, set `lanAuth`, restrict access to the port, add `--web-lan` to the Compose `command` list and recreate the container. Open `http://<host-LAN-IP>:6172/manage` with the actual IP address. Only IP addresses and `localhost` are accepted as hostnames. The dashboard uses plain HTTP. Keep it off the public internet.
+
+**Refresh nodes** shares a limit with the CLI. When a refresh is running or the previous request was accepted less than 10 seconds ago, the web request returns HTTP 429 and the CLI returns `busy`. **Pause updates** pauses page polling only. Scheduled node refreshes continue.
 
 ### Read-only filesystem and data volume
 
@@ -353,6 +371,8 @@ docker inspect "$(docker compose ps -q helper)" --format '{{range .Mounts}}{{pri
 | `6172/tcp` | Profiles, node lists, and health checks |
 | `7200-7399/tcp` | Default mapped node ports |
 | `10000-10099/udp` | Configured SOCKS5 UDP relay ports |
+
+To change only the host configuration port, edit the left side, for example `8172:6172/tcp`, and use port `8172` for clients and host-side checks. Changing the container port also requires updating `--listen` under `command`, the right side of the mapping and the image health check variable `OIXCLOUD_SERVE_PORT`. The explicit `--listen` takes precedence over `servePort` in the configuration file.
 
 Compose publishes 200 node TCP ports by default. Check the actual ports in `/list` or the exported Surge profile rather than relying on the current node count. Helper keeps existing node assignments and restores saved ports at startup. Occupied ports are skipped, and older versions can retain higher assignments after node changes
 
