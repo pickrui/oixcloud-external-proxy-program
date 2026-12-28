@@ -5,7 +5,7 @@ class OixcloudExternalProxyProgram < Formula
   license :cannot_represent
 
   url "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v#{version}/oixcloud-helper-legacy.zip"
-  sha256 "3a1cabb58014b70402f21241bb026f73cc1d9b5583ff4f632fe66aede5eb6ecf"
+  sha256 "d09131fdd3cbeb279c740af5826ffeee740b24c337f4be3db2b111a1d88141c6"
 
   depends_on macos: :monterey
 
@@ -19,7 +19,7 @@ class OixcloudExternalProxyProgram < Formula
     on_sonoma :or_newer do
       on_arm do
         url "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v#{version}/oixcloud-helper-arm64.zip"
-        sha256 "77e46c33d476be39c91ebb662e0a5a974870b1bd42b6b276007ebc3b7448119b"
+        sha256 "cfad8e97ae70ea11d92bfd97515fab189de7d8dcc5b50e1f8b9075f593b8ba0f"
 
         def install
           (prefix/"oixCloud Helper.app").install "Contents"
@@ -31,7 +31,7 @@ class OixcloudExternalProxyProgram < Formula
 
       on_intel do
         url "https://github.com/pickrui/oixcloud-external-proxy-program/releases/download/v#{version}/oixcloud-helper-amd64.zip"
-        sha256 "906068c97db68920935970e6e2aeb547a9748b0660df7aae13017b093f5f0c60"
+        sha256 "2c0f08c6e97da01743a3e3195809a2b632725235666d6e79b37793c7bb919607"
 
         def install
           (prefix/"oixCloud Helper.app").install "Contents"
